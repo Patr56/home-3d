@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.venv/
+*.blend1
+*.log
+
+private/
+.env*
+*.pdf
+*.blend[0-9]*
+__pycache__/

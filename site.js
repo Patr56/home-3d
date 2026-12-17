@@ -1,0 +1,283 @@
+import {barbecue} from './bbq.js'
+import {bath} from './bath.js'
+import {bathLayouts,defaultBath} from './bath-layouts.js'
+import { defaultLayout, layoutSpec, workshop } from './workshop.js'
+import { carport } from './carport.js'
+import { cabin } from './cabin.js'
+import { buildHatch } from './utilities.js'
+import { greenhouse } from './greenhouse.js'
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { buildHouse } from './house.js'
+import { settings as s } from './settings.js'
+import survey from './survey.json' with {type:'json'}
+
+export function placedBath(choice){
+ const unit=bath(choice)
+ unit.rotation.y=-Math.PI/2
+ unit.position.set(survey.width-s.bath.streetGap,0,s.bath.northGap+(7-bathLayouts[choice].length)/2)
+ return unit
+}
+
+export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
+ const root=new T.Group()
+ root.name='Дом и участок'
+ function group(name){const g=new T.Group();g.name=name;root.add(g);return g}
+ const optional=group('assumptions'), dims=group('dimensions')
+ dims.visible=false
+ const {width:w,depth:d}=survey, {houseX:x,houseZ:z,apron:a,fenceHeight:f}=s
+ const house=buildHouse()
+ house.position.set(x,0,z);root.add(house)
+ const batches=new Map()
+ function box(g,c,u,v,b,h,l,y=h/2){
+  if(!batches.has(g))batches.set(g,new Map())
+  const m=batches.get(g)
+  if(!m.has(c))m.set(c,[])
+  m.get(c).push(new T.BoxGeometry(b,h,l).translate(u,y,v))
+ }
+ const ground=group('Участок и отмостка')
+ box(ground,0x92755c,w/2,d/2,w,s.fill,d,-s.fill/2-.035)
+ box(ground,0x91aa69,w/2,d/2,w,.035,d,-.0175)
+ // One continuous brick grid. Clip each brick at the perimeter only.
+ const curb=.05, dx=.25, dz=.13, gap=.003
+ const palette=[0xe9c384,0xe3bd81,0xdab479,0xe5c18b].map(c=>new T.Color(c))
+ const left=x-4-a, right=x+4+a, front=x+7+s.terraceApron
+ function paving(g,beds,regions){
+  for(const [l,t,r,b] of beds)box(g,0x9b927f,(l+r)/2,(t+b)/2,r-l,.038,b-t)
+  const p=[],col=[],y=.043
+  for(const [x1,z1,x2,z2] of regions){
+   for(let i=Math.floor(z1/dz);i*dz<z2;i++){
+    const t=Math.max(z1,i*dz+gap), b=Math.min(z2,(i+1)*dz-gap)
+    const offset=left+curb-(i%2)*dx/2
+    for(let j=Math.floor((x1-offset)/dx);offset+j*dx<x2;j++){
+     const l=Math.max(x1,offset+j*dx+gap),r=Math.min(x2,offset+(j+1)*dx-gap)
+     if(l>=r || t>=b)continue
+     const hash=Math.imul(i,73856093)^Math.imul(j,19349663)
+     const c=palette[(hash>>>8)&3]
+     p.push(l,y,t,l,y,b,r,y,b,l,y,t,r,y,b,r,y,t)
+     for(let k=0;k<6;k++)col.push(c.r,c.g,c.b)
+    }
+   }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals()
+  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true}))
+  mesh.receiveShadow=true;mesh.name='Мощение';g.add(mesh)
+ }
+ const apron=[
+  [left,z-7-a,right,z+7+a],
+  [right,z-6.29-a,x+5.7+a,z-3.29+a],
+  [right,z+1-a,front,z+6+a]
+ ]
+ paving(ground,apron,apron.map(([l,t,r,b],i)=>[
+  i===0 ? l+curb : l-curb,t+curb,r-curb,b-curb
+ ]))
+ const [p,pw]=s.pedestrian,[v,vw]=s.vehicle,[n,nw]=s.neighbour
+ const mid=p+pw/2, half=s.pathWidth/2
+ const joint=n+nw/2, west=joint-half, east=joint+half
+ // Fill between the two wings and the path, up to the far edge of the gate walk.
+ const top=z-3.29+a, shoulder=z+1-a, bottom=z+2.085
+ const bay=x+5.7+a
+ const paths=[
+  [right,top,west,shoulder],
+  [front,shoulder,west,bottom],
+  [west,0,east,Math.max(bottom,mid+half)],
+  [east,mid-half,w,mid+half]
+ ]
+ // Continue the grid across each shared edge, keeping curbs on the lawn only.
+ paving(optional,paths,[
+  [right-curb,top-curb,bay-curb,shoulder+curb],
+  [bay-curb,top+curb,west+curb,shoulder+curb],
+  [front-curb,shoulder+curb,west+curb,bottom-curb],
+  [west+curb,curb,east-curb,Math.max(bottom,mid+half)-curb],
+  [east-curb,mid-half+curb,w-curb,mid+half-curb]
+ ])
+ // The photo looks along the rear wall toward the south fence. The door faces the house.
+ const wc=new T.Group()
+ wc.name='Уличный туалет'
+ optional.add(wc)
+ const {setback,width:W,depth:D,height:H}=s.toilet
+ // Measure from fence lines to outer corner trim and side boards, excluding roof overhang.
+ const wcX=setback+D/2+.030, wcZ=d-setback-W/2-.011
+ wc.position.set(wcX,0,wcZ)
+ const wood=0xc17a35, edge=0x875027, dark=0x493a31, rise=.13
+ const frontX=D/2
+ box(wc,dark,0,0,D,.10,W,.07)
+ box(wc,edge,0,0,D-.01,H-rise-.12,W-.01,(H-rise+.12)/2)
+ const boards=[0xe09b48,0xda8f3a,0xd78b38,0xe39a41]
+ const pitch=(H-rise-.12)/16
+ for(let i=0;i<16;i++){
+  const y=.12+pitch*(i+.5)
+  for(const sign of [-1,1])box(wc,boards[i%4],0,sign*W/2,D,pitch-.005,.022,y)
+  box(wc,boards[i%4],-frontX,0,.022,pitch-.005,W,y)
+  box(wc,boards[i%4],frontX+.016,0,.036,pitch-.005,W-.20,y)
+ }
+ for(const sign of [-1,1]){
+  for(const side of [-1,1])box(wc,edge,side*frontX,sign*(W/2-.022),.06,H-rise-.075,.06,(H-rise+.075)/2)
+  box(wc,wood,frontX+.018,sign*(W/2-.057),.055,H-.12,.088,(H+.12)/2)
+ }
+ box(wc,wood,frontX,0,.055,rise,W,H-rise/2)
+ box(wc,dark,frontX+.055,.31,.05,.14,.035,1.05)
+ for(const y of [.35,1.82])box(wc,dark,frontX+.04,-.36,.025,.048,.17,y)
+ const angle=Math.atan(rise/D)
+ for(const sign of [-1,1]){
+  const gable=new T.BufferGeometry()
+  const zSide=sign*W/2
+  gable.setAttribute('position',new T.Float32BufferAttribute([-frontX,H-rise,zSide,frontX,H-rise,zSide,frontX,H,zSide],3))
+  gable.computeVertexNormals()
+  const face=new T.Mesh(gable,new T.MeshStandardMaterial({color:wood,side:T.DoubleSide}))
+  face.castShadow=face.receiveShadow=true
+  wc.add(face)
+ }
+ const lid=new T.Mesh(new T.BoxGeometry((D+.16)/Math.cos(angle),.055,W+.15),new T.MeshStandardMaterial({color:dark}))
+ lid.rotation.z=angle
+ lid.position.y=H-rise/2+.025
+ lid.castShadow=lid.receiveShadow=true
+ wc.add(lid)
+ const metal=0x65736f
+ const gateStart=v-.0325, gateEnd=v+vw+.0325
+ const lines=[]
+ function fence(x1,z1,x2,z2,gate=false){
+  const L=Math.hypot(x2-x1,z2-z1),along=x1!==x2
+  const count=gate?1:Math.ceil(L/2.5)
+  function beam(t,y,len,h,thick){
+   box(optional,gate?0x9ca6a3:metal,x1+(x2-x1)*t,z1+(z2-z1)*t,along?len:thick,h,along?thick:len,y)
+  }
+  for(let i=0;i<=count;i++)beam(i/count,f/2,.065,f,.065)
+  for(const y of [.09,f-.04])beam(.5,y,L,gate?.055:.023,.035)
+  if(gate && x1===w && z1>=gateStart && z2<=gateEnd)
+    beam(.5,f*.465,L,.04,.032)
+  for(let i=0;i<L+f-.14;i+=.17){
+   for(const side of [1,-1])for(const u of [Math.max(0,i-f+.14),Math.min(L,i)]){
+    const t=u/L
+    lines.push(x1+(x2-x1)*t,side===1?.09+i-u:f-.05-i+u,z1+(z2-z1)*t)
+   }
+  }
+ }
+ fence(0,0,0,d);fence(0,d,w,d);fence(0,0,n,0);fence(n,0,n+nw,0,true);fence(n+nw,0,w,0)
+ // The measured vehicle opening is the clear span between the inner post faces.
+ if(v>p)fence(w,0,w,p)
+ else {fence(w,0,w,gateStart);fence(w,gateEnd,w,p)}
+ fence(w,p,w,p+pw,true)
+ if(v>p)fence(w,p+pw,w,gateStart)
+ fence(w,gateStart,w,v+vw/2,true)
+ fence(w,v+vw/2,w,gateEnd,true)
+ fence(w,Math.max(gateEnd,p+pw),w,d)
+ // Show the three openings even when the mesh is edge-on in plan view.
+ for(const [u,t,b,l] of [[w,mid,.22,pw],[w,v+vw/2,.22,vw],[n+nw/2,0,nw,.22]]){
+  const marker=new T.Mesh(new T.BoxGeometry(b,.05,l),new T.MeshBasicMaterial({color:0x168875}))
+  marker.position.set(u,f+.04,t)
+  marker.name='Проём на плане'; marker.userData.estimated=true;dims.add(marker)
+ }
+ const mesh=new T.BufferGeometry();mesh.setAttribute('position',new T.Float32BufferAttribute(lines,3))
+ optional.add(new T.LineSegments(mesh,new T.LineBasicMaterial({color:0x445652,transparent:true,opacity:.26})))
+ for(const [g,m] of batches)for(const [color,arr] of m){
+  const obj=new T.Mesh(mergeGeometries(arr),new T.MeshStandardMaterial({color}))
+  obj.castShadow=obj.receiveShadow=true;g.add(obj)
+ }
+ function label(txt,u,v,y=1.95){
+  if(typeof document==='undefined')return
+  const c=document.createElement('canvas');c.width=512;c.height=100
+  const ctx=c.getContext('2d');ctx.font='bold 46px sans-serif';ctx.textAlign='center'
+  const width=ctx.measureText(txt).width+44
+  ctx.fillStyle='#153936';ctx.beginPath();ctx.roundRect(256-width/2,6,width,86,24);ctx.fill()
+  ctx.fillStyle='#fff';ctx.fillText(txt,256,66)
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+  const sprite=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}))
+  sprite.scale.set(8,1.56,1);sprite.position.set(u,y,v);sprite.renderOrder=10;dims.add(sprite)
+ }
+ label('≈ '+w.toFixed(1)+' м',w/2,d);label('≈ '+d.toFixed(1)+' м',0,d/2)
+ label('Отмостка '+a+' м',x,z+7+a,.75)
+ label('Туалет',wcX,wcZ,H+.55)
+ dims.children.at(-1)?.isSprite && (dims.children.at(-1).userData.estimated=true)
+ for(const spec of s.utilities){
+  const hatch=buildHatch(spec)
+  const offset=spec.setback+(spec.toCenter?0:spec.diameter/2)
+  const hz=spec.side==='north' ? offset : d-offset
+  hatch.position.set(w-offset,0,hz)
+  optional.add(hatch)
+  label(spec.name,w-offset-(spec.septic?3.8:3.2),hz,.6)
+  if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
+ }
+ root.add(barbecue())
+ const sauna=placedBath(choice)
+ root.add(sauna)
+ label('Баня',sauna.position.x-2.5,s.bath.northGap+3.5,4)
+ if(typeof document!=='undefined')dims.children.at(-1).userData.bath=true
+ let previousEdge=d
+ for(const spec of s.cabins){
+  const unit=cabin(spec)
+  const {length,width,alongFence,setback}=spec
+  unit.rotation.y=alongFence ? -Math.PI/2 : Math.PI
+  const halfZ=(alongFence?length:width)/2
+  const space=spec.sideSetback ?? spec.gap
+  const centerZ=previousEdge-space-halfZ
+  const guideX=w-setback-1.6
+  const edge=centerZ+halfZ
+  const ticks=[[guideX,edge],[guideX,previousEdge]]
+  for(const z of [edge,previousEdge])ticks.push([guideX-.2,z],[guideX+.2,z])
+  const guide=new T.LineSegments(new T.BufferGeometry().setFromPoints(
+    ticks.map(([u,t])=>new T.Vector3(u,.09,t))),
+    new T.LineBasicMaterial({color:0x153936,depthTest:false}))
+  guide.renderOrder=6
+  guide.userData.estimated=true
+  dims.add(guide)
+  label(String(+space.toFixed(2)).replace('.',',')+' м',guideX,(previousEdge+edge)/2,.1)
+  if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
+  previousEdge=centerZ-halfZ
+  unit.position.set(w-setback-(alongFence?width:length)/2,0,centerZ)
+  optional.add(unit)
+  if(alongFence){
+   const studio=workshop(s.workshop,layout)
+   studio.rotation.y=Math.PI
+   studio.position.set(w-setback-width-s.workshop.gap,0,d-s.workshop.setback)
+   root.add(studio)
+   label('Мастерская',studio.position.x-layoutSpec(layout).room/2,studio.position.z-1.8,4)
+   if(typeof document!=='undefined')dims.children.at(-1).userData.workshop=true
+  }
+  if(spec.ramp){
+   const canopy=carport(s.carport,slope ?? spec.rise/spec.width)
+   canopy.position.set(w-s.carport.depth/2,0,previousEdge-s.carport.width/2)
+   root.add(canopy)
+   label('Навес '+s.carport.width+' × '+s.carport.depth+' м',canopy.position.x,canopy.position.z+1.5,4.1)
+   if(typeof document!=='undefined')dims.children.at(-1).userData.carport=true
+  }
+  label(unit.name,unit.position.x,unit.position.z,3)
+  if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
+ }
+ function measurement(x1,z1,x2,z2){
+  const [dx,dz]=x1===x2?[.2,0]:[0,.2]
+  const points=[[x1,z1],[x2,z2]]
+  for(const [u,t] of points.slice())points.push([u-dx,t-dz],[u+dx,t+dz])
+  const ruler=new T.LineSegments(new T.BufferGeometry().setFromPoints(
+    points.map(([u,t])=>new T.Vector3(u,.08,t))),
+    new T.LineBasicMaterial({color:0x153936,depthTest:false}))
+  ruler.renderOrder=6
+  ruler.userData.estimated=true
+  dims.add(ruler)
+  const distance=+Math.hypot(x2-x1,z2-z1).toFixed(3)
+  label(String(distance).replace('.',',')+' м',(x1+x2)/2,(z1+z2)/2,.08)
+  if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
+ }
+ measurement(east,mid-half-.5,w,mid-half-.5)
+ // Measure to the cabin wall from the outer (left) curb, including the path.
+ const guideX=w-s.cabins[1].setback-s.cabins[1].length+.65
+ measurement(guideX,mid-half,guideX,previousEdge)
+ const gh=s.greenhouses
+ for(let i=0;i<2;i++){
+  const unit=greenhouse(gh)
+  unit.name='Теплица '+(i+1)
+  unit.position.set(gh.setback+gh.length/2,0,gh.startZ+gh.width/2+i*(gh.width+gh.gap))
+  optional.add(unit)
+  label(unit.name,unit.position.x,unit.position.z,gh.height+.35)
+  if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
+ }
+ const shift=v>p?1:-1
+ label('К соседям',n+nw/2,0);label('Калитка',w,mid-shift*.65);label('Ворота',w,v+vw/2+shift*.65)
+ for(const obj of dims.children.slice(-3))obj.userData.estimated=true
+ const outline=new T.BufferGeometry().setFromPoints(survey.outline.map(([x,z])=>new T.Vector3(x,.07,z)))
+ const contour=new T.LineLoop(outline,new T.LineBasicMaterial({color:0xff7822,depthTest:false}))
+ contour.renderOrder=5;dims.add(contour)
+ return root
+}

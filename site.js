@@ -43,10 +43,12 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  const curb=.05, dx=.25, dz=.13, gap=.003
  const palette=[0xe9c384,0xe3bd81,0xdab479,0xe5c18b].map(c=>new T.Color(c))
  const left=x-4-a, right=x+4+a, front=x+7+s.terraceApron
- function paving(g,beds,regions){
+ function paving(g,beds,regions,quarterTurn=false){
   for(const [l,t,r,b] of beds)box(g,0x9b927f,(l+r)/2,(t+b)/2,r-l,.038,b-t)
   const p=[],col=[],y=.043
-  for(const [x1,z1,x2,z2] of regions){
+  // Lay out staggered rows in brick coordinates, shared by every apron section.
+  for(const region of regions){
+   const [x1,z1,x2,z2]=quarterTurn?[region[1],-region[2],region[3],-region[0]]:region
    for(let i=Math.floor(z1/dz);i*dz<z2;i++){
     const t=Math.max(z1,i*dz+gap), b=Math.min(z2,(i+1)*dz-gap)
     const offset=left+curb-(i%2)*dx/2
@@ -55,7 +57,8 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
      if(l>=r || t>=b)continue
      const hash=Math.imul(i,73856093)^Math.imul(j,19349663)
      const c=palette[(hash>>>8)&3]
-     p.push(l,y,t,l,y,b,r,y,b,l,y,t,r,y,b,r,y,t)
+     if(quarterTurn)p.push(-t,y,l,-b,y,l,-b,y,r,-t,y,l,-b,y,r,-t,y,r)
+     else p.push(l,y,t,l,y,b,r,y,b,l,y,t,r,y,b,r,y,t)
      for(let k=0;k<6;k++)col.push(c.r,c.g,c.b)
     }
    }
@@ -73,7 +76,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  ]
  paving(ground,apron,apron.map(([l,t,r,b],i)=>[
   i===0 ? l+curb : l-curb,t+curb,r-curb,b-curb
- ]))
+ ]),true)
  const [p,pw]=s.pedestrian,[v,vw]=s.vehicle,[n,nw]=s.neighbour
  const mid=p+pw/2, half=s.pathWidth/2
  const joint=n+nw/2, west=joint-half, east=joint+half
@@ -86,7 +89,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
   [west,0,east,Math.max(bottom,mid+half)],
   [east,mid-half,w,mid+half]
  ]
- // Continue the grid across each shared edge, keeping curbs on the lawn only.
+ // Keep the original path grid and curbs on the lawn only.
  paving(optional,paths,[
   [right-curb,top-curb,bay-curb,shoulder+curb],
   [bay-curb,top+curb,west+curb,shoulder+curb],

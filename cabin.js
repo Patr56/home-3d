@@ -1,3 +1,4 @@
+import {windowCuts,pane as glassPane} from './glass.js'
 import {hinge} from './yard-doors.js'
 import {wallLamp} from './lamps.js'
 import * as T from 'three'
@@ -14,7 +15,12 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
     if(!frames.has(color))frames.set(color,[])
     frames.get(color).push(geometry.index ? geometry.toNonIndexed() : geometry)
   }
-  function box(color,x,y,z,l,h,b,angle=0){
+  const cuts=windowCuts()
+  function box(...args){
+    if(args[7])solid(...args)
+    else cuts.cut(solid,...args)
+  }
+  function solid(color,x,y,z,l,h,b,angle=0){
     part(color,new T.BoxGeometry(l,h,b).rotateX(angle).translate(x,y,z))
   }
   const a=length/2,b=width/2, floor=.25, low=floor+wallHeight
@@ -28,6 +34,8 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
     box(steel,0,.19,s*(b-.24),length-.1,.12,.15)
   }
   const double=!!ramp, doorH=double?1.91:1.99
+  const winY=floor+(double?1.73:1.39), winW=double?.55:.71, winH=double?.55:1.08
+  for(const u of windows)cuts.add(false,b,u,winY,winW-.125,winH-.12)
   const doorW=double?ramp.width:.94, leafCount=double?2:1
   const left=doorX-doorW/2,right=doorX+doorW/2
   g.userData.threshold=double?[-doorX,-b]:[-b,doorX]
@@ -133,17 +141,14 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
     box(trim,-a-.012,floor+1.02,0,.04,.084,width-.2)
   }
   for(const u of windows){
-    const y=floor+(double?1.73:1.39)
-    const w=double?.55:.71, h=double?.55:1.08
+    const y=winY,w=winW,h=winH
     box(trim,u,y,b-.096,w,h,.042)
-    box(0x9db7c1,u,y,b-.12,w-.10,h-.10,.012)
+    glassPane(g,false,b,u,y,w-.125,h-.12)
     box(pine,u,y-h/2,b-.146,w+.064,.035,.16)
     box(trim,u,y,b+.031,w,h,.064)
-    box(0x26373e,u,y,b+.068,w-.125,h-.12,.022)
-    box(0x445861,u,y+h*.17,b+.081,w-.145,h*.50,.008)
     box(steel,u,y-h/2,b+.065,w+.03,.037,.113)
     if(!double){
-      box(trim,u,y+.015,b+.094,w-.09,.048,.03)
+      solid(trim,u,y+.015,b+.094,w-.09,.048,.03)
       for(const side of [-1,1])box(trim,u+side*w/2,y-h/2-.04,b+.045,.045,.095,.073)
     }
   }

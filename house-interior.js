@@ -1,3 +1,4 @@
+import {glazingMaterial} from './glass.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -73,10 +74,10 @@ export function buildInterior(floor,entryZ,steel){
     }
     function finish(){
       for(const [color,pieces] of parts){
-        if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.78}))
+        if(!materials.has(color))materials.set(color,color===glass?glazingMaterial(.13):new T.MeshStandardMaterial({color,roughness:.78}))
         const mesh=new T.Mesh(mergeGeometries(pieces),materials.get(color))
         mesh.name=name+' • '+color.toString(16)
-        mesh.castShadow=mesh.receiveShadow=true
+        mesh.castShadow=mesh.receiveShadow=color!==glass
         group.add(mesh)
       }
     }

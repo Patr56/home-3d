@@ -1,3 +1,4 @@
+import {windowCuts,pane as glassPane} from './glass.js'
 import {pivotDoor,threshold} from './yard-doors.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -26,7 +27,13 @@ export function bath(layout=defaultBath){
     if(!pieces.has(c))pieces.set(c,[])
     pieces.get(c).push(geo.translate(x,y,z))
   }
-  function box(c,x,y,z,w,h,d,rx=0){
+  const cuts=windowCuts()
+  let cutting=false
+  function box(...args){
+    if(cutting&&!args[7])cuts.cut(solid,...args)
+    else solid(...args)
+  }
+  function solid(c,x,y,z,w,h,d,rx=0){
     part(c,new T.BoxGeometry(w,h,d).rotateX(rx),x,y,z)
   }
   function soft(c,x,y,z,w,h,d,r=.04){
@@ -120,6 +127,33 @@ export function bath(layout=defaultBath){
   box(trim,(end-2.21)/2,coverY(5.88)-.05,5.88,end+2.45,.14,.08)
   batch('Крытая веранда',shell)
   // Partition openings continue above the cut line, with removable door leaves.
+  cutting=true
+  function windowAt(side,sign,u,y,w,h,n){
+    function pane(c,offset,dy,out,l,b,d){
+      const v=u+offset,k=(side?half:2.5)+sign*((side?half:2.5)+out)
+      box(c,side?k:v,y+dy,side?v:k,side?d:l,b,side?l:d)
+    }
+    for(let i=0;i<n;i++){
+      const x=-w/2+(i+.5)*w/n
+      const wall=sign<0?0:side?length:5
+      cuts.add(side,wall,u+x,y,w/n-.065,h-.085)
+      glassPane(shell,side,wall+sign*.06,u+x,y+floor,w/n-.065,h-.085)
+    }
+    pane(trim,0,0,.052,w+.13,h+.13,.09)
+    pane(0xdac4a2,0,0,.098,w,h,.025)
+    pane(charcoal,0,-h/2-.075,.103,w+.20,.043,.19)
+  }
+  if(garden){
+    windowAt(false,1,5.37,1.24,2.62,1.96,3)
+    box(steel,entry-.50,2.149,5.102,2.06,.051,.056)
+  }else windowAt(false,1,(rooms[4][1]+length-.15)/2,1.43,compact?1.77:2.18,1.39,3)
+  if(!garden)windowAt(false,1,guests?1.14:entry-1.42,guests?1.94:1.72,.94,guests?.40:.74,2)
+  windowAt(true,-1,1.62,1.87,.86,.46,1)
+  windowAt(true,-1,3.81,1.84,.62,.48,1)
+  windowAt(true,1,2.03,1.52,1.51,1.12,2)
+  windowAt(false,-1,length-1.34,1.56,compact?1.10:1.46,.86,2)
+  windowAt(false,-1,compact?2.75:3.22,1.89,.71,.46,1)
+  batch('Окна бани',shell)
   const ceiling=2.50
   let doorId=1024
   for(const high of [false,true]){
@@ -172,39 +206,17 @@ export function bath(layout=defaultBath){
     for(let i=0;i<36;i++)box([0xac7549,0xb77e51,0xb37c52][i%3],half+sign*(half+.014),1.25,(i+.5)*5/36,.028,2.50,5/36-.004)
     for(const x of [.03,length-.03])box(trim,x,1.25,2.5+sign*2.48,.13,2.5,.13)
   }
-  function windowAt(side,sign,u,y,w,h,n){
-    function pane(c,offset,dy,out,l,b,d){
-      const v=u+offset,k=(side?half:2.5)+sign*((side?half:2.5)+out)
-      box(c,side?k:v,y+dy,side?v:k,side?d:l,b,side?l:d)
-    }
-    pane(trim,0,0,.052,w+.13,h+.13,.09)
-    pane(0xdac4a2,0,0,.098,w,h,.025)
-    for(let i=0;i<n;i++){
-      const x=-w/2+(i+.5)*w/n
-      pane(blue,x,0,.114,w/n-.065,h-.085,.012)
-      pane(0x516f7a,x,h*.26,.123,w/n-.065,h*.40,.009)
-    }
-    pane(charcoal,0,-h/2-.075,.103,w+.20,.043,.19)
-  }
-  if(garden){
-    windowAt(false,1,5.37,1.24,2.62,1.96,3)
-    box(steel,entry-.50,2.149,5.102,2.06,.051,.056)
-  }else windowAt(false,1,(rooms[4][1]+length-.15)/2,1.43,compact?1.77:2.18,1.39,3)
-  if(!garden)windowAt(false,1,guests?1.14:entry-1.42,guests?1.94:1.72,.94,guests?.40:.74,2)
-  windowAt(true,-1,1.62,1.87,.86,.46,1)
-  windowAt(true,-1,3.81,1.84,.62,.48,1)
-  windowAt(true,1,2.03,1.52,1.51,1.12,2)
-  windowAt(false,-1,length-1.34,1.56,compact?1.10:1.46,.86,2)
-  windowAt(false,-1,compact?2.75:3.22,1.89,.71,.46,1)
   for(const sign of [-1,1])box(charcoal,entry+sign*.507,1.05,5.049,.074,2.10,.094)
   box(charcoal,entry,2.14,5.049,1.09,.08,.094)
   batch('Кедровый фасад и окна',shell)
+  cuts.add(false,5,entry,1.47,.606,.93)
   box(charcoal,entry,1.05,5.073,.94,2.1,.039)
   for(let i=0;i<8;i++)box(trim,entry-.42+i*.12,1.054,5.104,.115,2.108,.033)
   box(pine,entry,1.47,5.13,.69,1.01,.024)
-  box(blue,entry,1.47,5.151,.606,.93,.02)
+  cutting=false
   box(brass,entry+.35,.92,5.162,.038,.39,.066)
   batch('Входная дверь бани',shell)
+  glassPane(shell.children.at(-1),false,5.106,entry,1.47,.606,.93)
   pivotDoor(shell.children.at(-1),1024,entry-.47,5.11,-Math.PI/2,garden?-.98:0)
   threshold(root,1024,entry,5,'Вход в баню')
   wallLamp(shell,entry-(garden?1.69:.676),floor+1.50,5.085)

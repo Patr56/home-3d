@@ -1,3 +1,4 @@
+import {glazingMaterial} from './glass.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {settings} from './settings.js'
@@ -20,7 +21,7 @@ export function placement(wall,count,gap){
 
 function vehicle(paint){
   const car=new T.Group()
-  const trim=0x252f35, glass=0x385160, silver=0xb6bdbe
+  const trim=0x252f35, glass=glazingMaterial(.32), silver=0xb6bdbe
   function part(parent,color,x,y,z,l,h,b,r=.02){
     const obj=new T.Mesh(new RoundedBoxGeometry(l,h,b,2,r),new T.MeshStandardMaterial({color,roughness:.43,metalness:.18}))
     obj.position.set(x,y,z)
@@ -44,16 +45,31 @@ function vehicle(paint){
     part(car,trim,-.29,.69,z,.61,.18,.61,.07)
     part(car,trim,-.015,.95,z,.15,.57,.59,.06)
   }
-  part(car,glass,1.06,1.28,0,1.8,.59,1.58,.13)
-  part(car,glass,-1,1.28,0,.25,.56,1.58,.08)
-  part(car,glass,-1.13,1.29,0,.85,.08,1.5).rotation.z=.73
+  function pane(parent,points){
+    const geo=new T.BufferGeometry().setFromPoints(points.map(p=>new T.Vector3(...p)))
+    geo.setIndex(points.length===3?[0,1,2]:[0,1,2,0,2,3])
+    geo.computeVertexNormals()
+    const mesh=new T.Mesh(geo,glass)
+    parent.add(mesh)
+  }
+  pane(car,[[-1.42,1.04,-.82],[-1.42,1.04,.82],[-.81,1.55,.76],[-.81,1.55,-.76]])
+  part(car,trim,-1.06,1.05,0,.49,.11,1.55)
+  part(car,trim,1.19,1.18,0,.19,.32,1.37,.06)
+  for(const z of [-.42,.42]){
+    part(car,trim,-.015,1.32,z,.14,.19,.32,.045)
+    part(car,trim,1.19,1.40,z,.14,.16,.30,.04)
+  }
+  const wheel=new T.Mesh(new T.TorusGeometry(.144,.019,8,24),new T.MeshStandardMaterial({color:trim}))
+  wheel.position.set(-.74,1.14,.42)
+  wheel.rotation.y=Math.PI/2
+  car.add(wheel)
   part(car,paint,.56,1.585,0,2.77,.12,1.56,.06)
   part(car,trim,.29,1.647,0,1.62,.02,1.24)
   part(car,trim,-2.278,.69,0,.032,.3,1.02).name='Решётка'
   for(let i=-2;i<=2;i++)
     part(car,0x526069,-2.295,.69+i*.049,0,.01,.014,.96,.004)
   const hatch=hinge('Багажник',1.96,1.55,0)
-  part(hatch,glass,.135,-.25,0,.075,.59,1.46).rotation.z=.48
+  pane(hatch,[[0,0,-.75],[0,0,.75],[.274,-.51,.79],[.274,-.51,-.79]])
   part(hatch,paint,.302,-.76,0,.06,.52,1.38)
   part(hatch,silver,.334,-.8,0,.012,.115,.48).name='Номер'
   for(const s of [-1,1]){
@@ -72,7 +88,12 @@ function vehicle(paint){
     }
     const door=hinge('Дверь '+s,-.88,0,s*.885)
     part(door,paint,.52,.755,0,doorLength,.59,.08)
-    part(door,glass,.56,1.285,-s*.042,.95,.49,.038).rotation.x=-s*.18
+    pane(door,[[0,1.04,-s*.015],[1,1.04,-s*.015],[1,1.55,-s*.11],[.07,1.55,-s*.11]])
+    pane(car,[[-1.42,1.04,s*.82],[-.88,1.04,s*.87],[-.81,1.55,s*.775]])
+    pane(car,[[.13,1.04,s*.87],[2.23,1.04,s*.79],[1.96,1.55,s*.75],[.13,1.55,s*.775]])
+    part(car,trim,-1.115,1.295,s*.79,.84,.072,.077).rotation.z=.696
+    part(car,trim,2.095,1.295,s*.77,.075,.6,.083).rotation.z=.49
+    part(car,trim,1.54,1.29,s*.795,.073,.53,.065).rotation.x=-s*.13
     part(door,trim,1,1.29,-s*.044,.045,.53,.05).rotation.x=-s*.18
     part(door,silver,.86,.961,s*.041,.18,.036,.012)
     part(door,trim,.125,1.09,s*.105,.165,.103,.17)

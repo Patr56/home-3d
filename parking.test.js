@@ -56,3 +56,18 @@ test('Решётки, оптика и номера выступают над к�
     assert.ok(Math.abs(box.max.x-box.min.x-4.6)<.0001)
   }
 })
+
+test('Стёкла прозрачны и движутся с дверьми и багажником обеих машин',()=>{
+  setParking(site,2,.45,3,true)
+  for(const car of site.getObjectByName('Парковка').children){
+    const panes=[]
+    car.traverse(o=>{if(o.material?.name==='Стекло')panes.push(o)})
+    assert.equal(panes.length,8)
+    for(const pane of panes){
+      const m=pane.material
+      assert.ok(m.transparent && m.opacity>0 && m.opacity<.5 && !m.depthWrite && !pane.castShadow)
+    }
+    for(const name of ['Дверь 1','Дверь -1','Багажник'])
+      assert.ok(panes.some(o=>o.parent===car.getObjectByName(name)))
+  }
+})

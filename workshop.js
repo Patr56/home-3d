@@ -1,3 +1,4 @@
+import {windowCuts,pane as glassPane} from './glass.js'
 import {pivotDoor,threshold} from './yard-doors.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -39,7 +40,13 @@ export function workshop({pitch},layout=defaultLayout){
     if(!parts.has(color))parts.set(color,[])
     parts.get(color).push(geo)
   }
-  function box(color,x,y,z,l,h,w,rx=0){
+  const cuts=windowCuts()
+  let cutting=false
+  function box(...args){
+    if(cutting&&!args[7])cuts.cut(solid,...args)
+    else solid(...args)
+  }
+  function solid(color,x,y,z,l,h,w,rx=0){
     add(color,new T.BoxGeometry(l,h,w).rotateX(rx).translate(x,y,z))
   }
   function group(name,parent=root){
@@ -140,6 +147,31 @@ export function workshop({pitch},layout=defaultLayout){
   threshold(root,512,divider,middle,'Мастерская')
   box(0xdac6a9,room/2,eave-.035,width/2,room-.12,.06,width-.12)
   group('Потолок',shell)
+  cutting=true
+  function windowUnit(end,u,w,h,sill,panes){
+    const y=floor+sill+h/2
+    const part=(...args)=>detail(end,...args)
+    const pane=(w-.06)/panes
+    for(let i=0;i<panes;i++){
+      const v=u-w/2+.03+pane*(i+.5)
+      cuts.add(end,end?room:width,v,y,pane-.048,h-.10)
+      glassPane(shell,end,(end?room:width)+.07,v,y,pane-.048,h-.10)
+    }
+    part(trim,u,y,.035,w+.12,h+.12,.075)
+    part(0xf0e4ce,u,y,.078,w,h,.032)
+    part(steel,u,y-h/2-.055,.085,w+.18,.042,.20)
+  }
+  if(along){
+
+    windowUnit(true,width/2,1.48,.78,1.22,2)
+    windowUnit(false,split-.51,.65,.82,1.22,1)
+  }else{
+
+    windowUnit(false,room-split/2,2.10,1.04,1.02,3)
+  }
+  const center=(split+1.23+room-.13)/2
+  windowUnit(false,along?center:room-center,room-split-1.46,1.21,.95,room===8?3:2)
+  group('Окна',shell)
   const course=.132
   for(const near of [false,true]){
     const z=near?width:0, x=near?room:0, dir=near?1:-1
@@ -205,36 +237,14 @@ export function workshop({pitch},layout=defaultLayout){
     if(end)box(c,room+out,y,u,d,h,w)
     else box(c,u,y,width+out,w,h,d)
   }
-  function windowUnit(end,u,w,h,sill,panes){
-    const y=floor+sill+h/2
-    const part=(...args)=>detail(end,...args)
-    part(trim,u,y,.035,w+.12,h+.12,.075)
-    part(0xf0e4ce,u,y,.078,w,h,.032)
-    const pane=(w-.06)/panes
-    for(let i=0;i<panes;i++){
-      const v=u-w/2+.03+pane*(i+.5)
-      part(0x263e48,v,y,.10,pane-.048,h-.10,.018)
-      part(0x456170,v,y+h*.235,.112,pane-.048,h*.43,.01)
-    }
-    part(steel,u,y-h/2-.055,.085,w+.18,.042,.20)
-  }
-  if(along){
-
-    windowUnit(true,width/2,1.48,.78,1.22,2)
-    windowUnit(false,split-.51,.65,.82,1.22,1)
-  }else{
-
-    windowUnit(false,room-split/2,2.10,1.04,1.02,3)
-  }
-  const center=(split+1.23+room-.13)/2
-  windowUnit(false,along?center:room-center,room-split-1.46,1.21,.95,room===8?3:2)
-  group('Окна',shell)
+  cuts.add(false,width,art,floor+1.40,.68,1.10)
   detail(false,trim,art,floor+1.06,.02,.98,2.12,.08)
   detail(false,wood,art,floor+1.03,.076,.86,2.05,.05)
-  detail(false,0x456170,art,floor+1.40,.11,.68,1.10,.025)
   for(const y of [.22,.52])detail(false,honey,art,floor+y,.11,.68,.26,.025)
   detail(false,steel,art+(along?.31:-.31),floor+1,.15,.13,.04,.06)
   group('Вход в художественную',shell)
+  cutting=false
+  glassPane(shell.children.at(-1),false,width+.076,art,floor+1.40,.68,1.10)
   pivotDoor(shell.children.at(-1),256,art+(along?-.45:.45),width+.07,(along?-1:1)*Math.PI/2)
   threshold(root,256,art,width,'Художественная')
   wallLamp(shell,art,2.59,width+.052)

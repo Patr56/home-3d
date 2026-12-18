@@ -1,3 +1,4 @@
+import {windowCuts,pane as glassPane} from './glass.js'
 import {buildInterior,glazing} from './house-interior.js'
 import {wallLamp} from './lamps.js'
 import * as T from 'three'
@@ -21,7 +22,7 @@ export function buildHouse(options = {}) {
   const slope = Math.tan(T.MathUtils.degToRad(pitch))
   const ridge = eave + slope * 4
   const timber = 0xc98d48, reveal = 0x815130, cream = 0xf6f2e6
-  const zinc = 0x605454, base = 0x937359, glass = 0x355266
+  const zinc = 0x605454, base = 0x937359
   const batches = new Map()
   const unit = new T.BoxGeometry().toNonIndexed()
   unit.deleteAttribute('uv')
@@ -29,7 +30,13 @@ export function buildHouse(options = {}) {
     if (!batches.has(color)) batches.set(color, [])
     batches.get(color).push(geometry)
   }
-  function box(color, x, y, z, w, h, d) {
+  const cuts=windowCuts()
+  let cutting=true
+  function box(...args){
+    if(cutting)cuts.cut(solid,...args)
+    else solid(...args)
+  }
+  function solid(color, x, y, z, w, h, d) {
     add(color, unit.clone().scale(w,h,d).translate(x,y,z))
   }
   function beam(color, a, b, w, h=w) {
@@ -52,6 +59,35 @@ export function buildHouse(options = {}) {
   shell.name='Кровля и фасады'
   house.add(shell)
   const {center:exitZ,leaf}=glazing, hingeZ=exitZ-leaf/2
+  // Openings. Width runs along the wall. Heights and spacing follow the sketch.
+  function windowAt(axis, wall, offset, width, height, sill, count=2) {
+    const sign = Math.sign(wall), low = floor+sill
+    function piece(color,u,y,d,w,h,b) {
+      const t = wall+sign*d
+      if(axis==='x')box(color,t,low+y,offset+u,b,h,w)
+      else box(color,offset+u,low+y,t,w,h,b)
+    }
+    for(let i=0;i<count;i++){
+      const span=(width-.068)/count
+      cuts.add(axis==='x',wall,offset+(i+.5-count/2)*span,low+height/2,span-.064,height-.13)
+    }
+    piece(reveal,0,height/2,.055,width+.14,height+.14,.042)
+    piece(cream,0,height/2,.082,width,height,.04)
+    piece(cream,0,0,.108,width+.07,.04,.12)
+  }
+  windowAt('z',7,0,1.8,2,.19,3)
+  windowAt('z',-7,-2.29,1.4,2.1,.16)
+  windowAt('z',-7,.73,.8,1.5,.76,1)
+  for(const z of [4.79,1.27,-1.85])windowAt('x',-4,z,1.4,2.1,.16)
+  windowAt('x',5.7,-4.79,1.4,2.1,.16)
+  for(const z of [-2.18,-.045])windowAt('x',4,z,.8,1.5,.76,1)
+  // Fixed sidelights and the low threshold of the glazed terrace door.
+  for(const sign of [-1,1]){
+    const z=exitZ+sign*(.5+leaf/4), width=1-leaf/2
+    cuts.add(true,4,z,floor+1.05,width-.1,1.98)
+    box(reveal,4.082,floor+1.07,z+sign*.025,.04,2.14,width+.05)
+    box(cream,4.105,floor+1.05,z,.06,2.1,width)
+  }
   // The removable envelope includes the ceiling, but not the terrace floor.
   box(cream,0,floor+2.75,0,8,.10,14)
   box(cream,4.85,floor+2.75,-4.79,1.7,.1,3)
@@ -210,38 +246,7 @@ export function buildHouse(options = {}) {
       }
     }
   }
-  // Openings. Width runs along the wall. Heights and spacing follow the sketch.
-  function windowAt(axis, wall, offset, width, height, sill, count=2) {
-    const sign = Math.sign(wall), low = floor+sill
-    function piece(color,u,y,d,w,h,b) {
-      const t = wall+sign*d
-      if(axis==='x')box(color,t,low+y,offset+u,b,h,w)
-      else box(color,offset+u,low+y,t,w,h,b)
-    }
-    piece(reveal,0,height/2,.055,width+.14,height+.14,.042)
-    piece(cream,0,height/2,.082,width,height,.04)
-    const pane = (width-.068)/count
-    for (let i=0;i<count;i++){
-      const u=(i+.5-count/2)*pane
-      piece(glass,u,height/2,.109,pane-.064,height-.13,.022)
-      piece(0x536e7e,u,height*.74-.02,.122,pane-.064,height*.48-.09,.007)
-    }
-    piece(cream,0,0,.108,width+.07,.04,.12)
-  }
-  windowAt('z',7,0,1.8,2,.19,3)
-  windowAt('z',-7,-2.29,1.4,2.1,.16)
-  windowAt('z',-7,.73,.8,1.5,.76,1)
-  for(const z of [4.79,1.27,-1.85])windowAt('x',-4,z,1.4,2.1,.16)
-  windowAt('x',5.7,-4.79,1.4,2.1,.16)
-  for(const z of [-2.18,-.045])windowAt('x',4,z,.8,1.5,.76,1)
-  // Fixed sidelights and the low threshold of the glazed terrace door.
-  for(const sign of [-1,1]){
-    const z=exitZ+sign*(.5+leaf/4), width=1-leaf/2
-    box(reveal,4.082,floor+1.07,z+sign*.025,.04,2.14,width+.05)
-    box(cream,4.105,floor+1.05,z,.06,2.1,width)
-    box(glass,4.135,floor+1.05,z,.02,1.98,width-.1)
-    box(0x536e7e,4.146,floor+1.54,z,.005,1,width-.1)
-  }
+  cutting=false
   box(reveal,4.082,floor+2.12,exitZ,.04,.04,leaf)
   box(cream,4,floor+2.07,exitZ,.27,.06,leaf)
   box(zinc,4,floor+.009,exitZ,.28,.018,leaf)
@@ -274,7 +279,7 @@ export function buildHouse(options = {}) {
   function finish(parent,prefix){
     for(const [color,parts] of batches){
       const material = new T.MeshStandardMaterial({
-        color,side:T.DoubleSide,roughness:color===glass?.23:.77,
+        color,side:T.DoubleSide,roughness:.77,
         metalness:[trim,steel,roof,zinc].includes(color)?.18:0
       })
       const mesh = new T.Mesh(mergeGeometries(parts),material)
@@ -299,8 +304,7 @@ export function buildHouse(options = {}) {
   door.rotation.y=Math.PI/2
   for(const z of [.034,leaf-.034])box(cream,-.027,1.03,z,.054,2.01,.066)
   for(const y of [.077,1.994])box(cream,-.027,y,leaf/2,.054,.088,leaf-.134)
-  box(glass,-.026,1.035,leaf/2,.025,1.84,leaf-.13)
-  box(0x536e7e,-.012,1.493,leaf/2,.004,.92,leaf-.13)
+  glassPane(door,true,-.026,leaf/2,1.035,leaf-.13,1.84)
   for(const y of [.18,1.04,1.89])box(zinc,0,y,0,.026,.095,.026)
   for(const s of [-1,1]){
     box(trim,-.027+s*.052,1,leaf-.04,.055,.04,.034)

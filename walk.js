@@ -111,9 +111,9 @@ export function walking({site,layout,camera,canvas,saved,render,save,exit}){
   const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal:controller.signal})
   const target=new T.Vector3(),p=camera.position
   const keys=new Set()
-  const stick=document.getElementById('walkStick'),dot=stick.firstElementChild
+  const move=new T.Vector2(), turn=new T.Vector2()
   const places=document.getElementById('walkPlace')
-  let blocked=obstacles(site),yaw=0,pitch=0,look,thumb,sx=0,sy=0,frame=0,last=0,timer
+  let blocked=obstacles(site),yaw=0,pitch=0,look,frame=0,last=0,timer
   function draw(){
     pitch=T.MathUtils.clamp(pitch,-1.34,1.34)
     target.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(2).add(p)
@@ -135,31 +135,30 @@ export function walking({site,layout,camera,canvas,saved,render,save,exit}){
     const dt=T.MathUtils.clamp((now-last)/1000,0,.4)
     last=now
     const key=k=>Number(keys.has(k))
-    yaw+=(key('ArrowRight')-key('ArrowLeft'))*dt*1.65
-    const forward=key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')+sy
-    const side=key('KeyD')-key('KeyA')+sx
+    yaw+=(key('ArrowRight')-key('ArrowLeft')+turn.x*1.22)*dt*1.65
+    pitch+=turn.y*dt*1.28
+    const forward=key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')+move.y
+    const side=key('KeyD')-key('KeyA')+move.x
     const step=dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?3.9:1.75)/Math.max(1,Math.hypot(side,forward))
     const sin=Math.sin(yaw),cos=Math.cos(yaw)
     if(forward||side)advance(p,(sin*forward+cos*side)*step,(sin*side-cos*forward)*step,blocked)
     const height=eye+ground(p.x,p.z,site,layout)
     p.y=T.MathUtils.damp(p.y,height,14,dt)
     draw()
-    if(keys.size||sx||sy||Math.abs(height-p.y)>.002)frame=requestAnimationFrame(tick)
+    if(keys.size||move.lengthSq()||turn.lengthSq()||Math.abs(height-p.y)>.002)frame=requestAnimationFrame(tick)
   }
   function run(){
     if(frame)return
     last=performance.now()
     frame=requestAnimationFrame(tick)
   }
-  function center(){
-    thumb=undefined
-    sx=sy=0
-    dot.style.transform=''
-  }
+  const clearMove=bindStick('walkStick',move)
+  const clearTurn=bindStick('lookStick',turn)
+  listen(document.getElementById('walkLevel'),'click',()=>{clearTurn();pitch=0;draw()})
   function stop(){
     keys.clear()
     look=null
-    center()
+    clearMove();clearTurn()
     cancelAnimationFrame(frame)
     frame=0
   }
@@ -194,19 +193,44 @@ export function walking({site,layout,camera,canvas,saved,render,save,exit}){
     look=e
     draw()
   })
-  listen(canvas,'lostpointercapture',()=>{look=null})
-  function steer(e){
-    if(thumb!==e.pointerId)return
-    const r=stick.getBoundingClientRect()
-    const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
-    const max=r.width*.32,d=Math.max(max,Math.hypot(x,y))
-    sx=x/d;sy=-y/d
-    dot.style.transform='translate('+sx*max+'px,'+(-sy*max)+'px)'
-    run()
+  function releaseLook(e){
+    if(look?.pointerId===e.pointerId)look=null
   }
-  listen(stick,'pointerdown',e=>{thumb=e.pointerId;stick.setPointerCapture(thumb);steer(e)})
-  listen(stick,'pointermove',steer)
-  listen(stick,'lostpointercapture',center)
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,releaseLook)
+  function bindStick(id,axis){
+    const stick=document.getElementById(id),dot=stick.firstElementChild
+    let pointer
+    function reset(e){
+      if(e && e.pointerId!==pointer)return
+      pointer=undefined
+      axis.set(0,0)
+      dot.style.transform=''
+    }
+    function steer(e){
+      if(pointer!==e.pointerId)return
+      const r=stick.getBoundingClientRect()
+      const x=e.clientX-r.left-r.width/2,y=r.top+r.height/2-e.clientY
+      const radius=r.width*.32,distance=Math.hypot(x,y)
+      const amount=Math.min(1,distance/radius)
+      axis.set(x,y).normalize()
+      dot.style.transform='translate('+axis.x*amount*radius+'px,'+(-axis.y*amount*radius)+'px)'
+      // Let the thumb rest near the centre, then ramp up smoothly.
+      const speed=Math.max(0,(amount-.12)/.88)
+      axis.multiplyScalar(axis===turn?speed*speed:speed)
+      run()
+    }
+    listen(stick,'pointerdown',e=>{
+      if(pointer!==undefined||e.button!==0)return
+      e.preventDefault()
+      pointer=e.pointerId
+      stick.setPointerCapture(pointer)
+      steer(e)
+    })
+    listen(stick,'pointermove',steer)
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(stick,type,reset)
+    listen(stick,'contextmenu',e=>e.preventDefault())
+    return reset
+  }
   return {
     target,getAzimuthalAngle:()=>-yaw,
     start(){

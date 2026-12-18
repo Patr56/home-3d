@@ -177,9 +177,10 @@
       </select>
       <button id="walkExit">Завершить</button>
     </div>
-    <div id="walkStick" role="group" aria-label="Потяните джойстик для движения"><i></i></div>
+    <div id="walkStick" class="stick" role="group" aria-label="Движение"><i><svg><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3m4 4 3 3 3-3m4-10 3 3-3 3"/></svg></i><span>Ходьба</span></div>
+    <div id="lookStick" class="stick" role="group" aria-label="Поворот и наклон камеры"><i><svg><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></i><span>Обзор</span></div>
     <div id="walkTip"><b>W A S D</b> или стрелки · Shift — быстрее · Тяните для обзора · Нажмите на дверь дома</div>
-    <div id="walkTouchTip">Джойстик — ходьба<br>Смахните для обзора</div>
+    <button id="walkLevel" title="Выровнять камеру" aria-label="Выровнять камеру"><svg><path d="M2 12h20M8 7l4-4 4 4M8 17l4 4 4-4"/></svg></button>
   </section>
   <aside>
     <div id="compass" aria-label="Направление на север"><div><b>С</b><svg viewBox="0 0 20 32"><path fill="#bc562d" d="M10 0 17 18 10 15 3 18Z"/><path fill="#91a49d" d="M10 32 17 18 10 15 3 18Z"/></svg></div></div>

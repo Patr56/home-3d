@@ -193,19 +193,25 @@ body:not(.evening) .brand{background:#f8faf4ed;padding-right:12px;border-radius:
 .walking canvas{touch-action:none;cursor:grab}
 .walking footer,.walking .tools,.walking #walkToggle,.walking #export{display:none}
 .walking aside{bottom:auto;top:calc(var(--gap) + 60px);transform:none}
-#walkBar,#walkTip,#walkTouchTip{position:fixed;box-shadow:var(--raise);background:var(--panel);border-radius:16px}
+#walkBar,#walkTip{position:fixed;box-shadow:var(--raise);background:var(--panel);border-radius:16px}
 #walkBar{top:calc(var(--gap) + 59px);left:var(--gap);display:flex;padding:5px;align-items:center;gap:6px}
 #walkBar select{background:transparent;color:inherit;font:inherit;border:0;cursor:pointer;max-width:145px;padding:0 6px}
 #walkExit{height:35px;background:var(--ink);color:#fff;font-size:13px;padding:0 12px}
-#walkTip,#walkTouchTip{bottom:calc(var(--gap) + env(safe-area-inset-bottom));padding:10px 16px;font-size:13px;pointer-events:none}
+#walkTip{bottom:calc(var(--gap) + env(safe-area-inset-bottom));padding:10px 16px;font-size:13px;pointer-events:none}
 #walkTip{left:50%;transform:translateX(-50%);white-space:nowrap}
 #walkTip b{letter-spacing:1px}
-#walkTouchTip{display:none;right:var(--gap);font-size:11px}
-#walkStick{position:fixed;left:calc(var(--gap) + 10px);bottom:calc(var(--gap) + 12px + env(safe-area-inset-bottom));width:114px;height:114px;display:grid;place-items:center;touch-action:none;border-radius:50%;border:2px solid #fff9;background:#123d3655;box-shadow:var(--raise);cursor:move;user-select:none}
-#walkStick i{width:39px;height:39px;background:#fffef6;border-radius:50%;box-shadow:0 2px 6px #0005;pointer-events:none}
+.stick{--size:clamp(100px,14vmin,138px);position:fixed;bottom:calc(var(--gap) + 10px + env(safe-area-inset-bottom));width:var(--size);height:var(--size);display:grid;place-items:center;touch-action:none;border-radius:50%;border:2px solid #fffc;background:#123d366b;box-shadow:var(--raise);cursor:move;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stick i{display:grid;place-items:center;width:37%;height:37%;background:#fffef6;border-radius:50%;box-shadow:0 2px 6px #0005;pointer-events:none}
+.stick span{position:absolute;bottom:calc(100% + 7px);font-size:12px;line-height:20px;font-weight:600;background:#123d36cd;color:white;border-radius:12px;padding:0 10px;pointer-events:none}
+#walkStick{left:calc(var(--gap) + 10px + env(safe-area-inset-left))}
+#lookStick{right:calc(var(--gap) + 10px + env(safe-area-inset-right))}
+#walkLevel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--gap) + 34px + env(safe-area-inset-bottom));width:46px;height:46px;padding:0;border-radius:50%;background:var(--panel);box-shadow:var(--raise);touch-action:manipulation}
+@media(min-width:981px) and (pointer:fine) and (not (any-pointer:coarse)){
+ #lookStick,#walkLevel{display:none}
+}
 .walking #layers{z-index:5}
-@media(max-width:980px),(pointer:coarse){
- #walkTip{display:none}#walkTouchTip{display:block}
+@media(max-width:980px),(any-pointer:coarse){
+ #walkTip{display:none}
 }
 @media(max-width:740px){
  #walkBar{top:calc(var(--gap) + 48px)}
@@ -214,4 +220,4 @@ body:not(.evening) .brand{background:#f8faf4ed;padding-right:12px;border-radius:
  .walking aside{top:calc(var(--gap) + 46px)}
 }
 @media(max-width:430px){.brand p{display:none}.brand h1{font-size:16px}.actions{gap:4px}.actions button{width:36px;height:36px}}
-@media(max-width:354px){.brand .logo{display:none}#walkTouchTip{padding:7px}}
+@media(max-width:354px){.brand .logo{display:none}.stick{--size:92px}}

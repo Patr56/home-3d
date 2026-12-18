@@ -1,0 +1,234 @@
+import * as T from 'three'
+import {settings as s} from './settings.js'
+import {houseDefaults as house} from './house.js'
+import {layoutSpec,defaultLayout} from './workshop.js'
+import survey from './survey.json' with {type:'json'}
+
+export const eye=1.65
+const radius=.19
+const lane=s.houseZ+house.doorZ
+export const starts={
+  gate:[survey.width-.95,lane,-1,0],
+  steps:[s.houseX+9.6,lane,-1,0],
+  terrace:[s.houseX+6.48,lane,1,0],
+  home:[s.houseX+.2,s.houseZ+4.4,1,0],
+  garden:[7.35,19.65,-.32,1],
+  workshop:[20.22,22.94,0,1],
+  bath:[22.97,7.36,1,-.28]
+}
+
+// Slice visible geometry at torso and rail heights, then bucket the segments
+// into metre cells. Low paths and treads do not block horizontal motion.
+export function obstacles(site){
+  site.updateMatrixWorld(true)
+  const cells=new Map()
+  function segment(x,z,u,v){
+    const dx=u-x,dz=v-z, size=dx*dx+dz*dz
+    if(size<1e-10)return
+    const edge={x,z,dx,dz,size}
+    for(let i=Math.floor(Math.min(x,u)-radius);i<=Math.max(x,u)+radius;i++)
+      for(let j=Math.floor(Math.min(z,v)-radius);j<=Math.max(z,v)+radius;j++){
+        const key=i*64+j
+        if(!cells.has(key))cells.set(key,[])
+        cells.get(key).push(edge)
+      }
+  }
+  const points=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
+  site.traverseVisible(obj=>{
+    if(!obj.isMesh || obj.userData.exterior)return
+    const {index,attributes:{position}}=obj.geometry
+    for(let i=0;i<(index||position).count;i+=3){
+      for(let k=0;k<3;k++)points[k].fromBufferAttribute(position,index?index.getX(i+k):i+k).applyMatrix4(obj.matrixWorld)
+      const [a,b,c]=points
+      const low=Math.min(a.y,b.y,c.y),high=Math.max(a.y,b.y,c.y)
+      if(high<.81 || low>=1.59)continue
+      for(const h of [.81,1.385,1.59]){
+        if(low>=h || high<h)continue
+        let first=true,x,z
+        for(let k=0;k<3;k++){
+          const p=points[k],q=points[(k+1)%3]
+          if((p.y<h)===(q.y<h))continue
+          const t=(h-p.y)/(q.y-p.y)
+          const u=p.x+t*(q.x-p.x),v=p.z+t*(q.z-p.z)
+          if(first){x=u;z=v;first=false}
+          else segment(x,z,u,v)
+        }
+      }
+    }
+  })
+  return (x,z)=>{
+    if(x<radius||z<radius||x>survey.width-radius||z>survey.depth-radius)return true
+    const edges=cells.get(Math.floor(x)*64+Math.floor(z))
+    return !!edges?.some(e=>{
+      const a=x-e.x,b=z-e.z
+      const t=T.MathUtils.clamp((a*e.dx+b*e.dz)/e.size,0,1)
+      return (a-t*e.dx)**2+(b-t*e.dz)**2<radius**2
+    })
+  }
+}
+
+export function ground(x,z,site,layout=defaultLayout){
+  const u=x-s.houseX,v=z-s.houseZ
+  if(u>=-4 && u<=4 && Math.abs(v)<=7 || u>=4 && u<=5.7 && v>=-6.29 && v<=-3.29 ||
+     u>=4 && u<=7 && v>=1 && v<=6)return house.floor
+  if(u>7 && Math.abs(z-lane)<house.stepWidth/2){
+    const tread=Math.ceil((u-7)/house.stepDepth)
+    if(tread<house.stairs)return house.floor-tread*(house.floor-.043)/house.stairs
+  }
+  const studio=site.getObjectByName('Мастерская')
+  if(studio.visible){
+    const {room,width,along,porch}=layoutSpec(layout)
+    const a=studio.position.x-x,b=studio.position.z-z
+    if(a>=0 && a<=room+(along?0:porch) && b>=0 && b<=width+(along?porch:0))return .30
+  }
+  const sauna=site.getObjectByName('Баня')
+  if(sauna.visible){
+    const a=z-sauna.position.z,b=sauna.position.x-x
+    const end=sauna.userData.deckEnd
+    if(a>=-2.2 && a<=end && b>=5.04 && b<=5.88 || a>=-2.2 && a<0 && b>=2.55 && b<5.04)return .30
+    if(a>end && a<=end+.72 && b>=5.04 && b<=5.88)return a<end+.36?.30:.15
+  }
+  if(site.getObjectByName('assumptions').visible){
+    const [shed,store]=s.cabins
+    const ramp=survey.depth-shed.sideSetback-shed.length-store.gap-store.width
+    const mid=survey.width-store.setback-store.length/2-store.doorX
+    if(Math.abs(x-mid)<=store.ramp.width/2 && z>=ramp-store.ramp.run && z<=ramp)
+      return .25*(1-(ramp-z)/store.ramp.run)
+  }
+  return .03
+}
+
+export function advance(p,dx,dz,blocked){
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055))
+  for(let i=0;i<n;i++){
+    if(!blocked(p.x+dx/n,p.z))p.x+=dx/n
+    if(!blocked(p.x,p.z+dz/n))p.z+=dz/n
+  }
+}
+
+export function walking({site,layout,camera,canvas,saved,render,save,exit}){
+  const controller=new AbortController()
+  const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal:controller.signal})
+  const target=new T.Vector3(),p=camera.position
+  const keys=new Set()
+  const stick=document.getElementById('walkStick'),dot=stick.firstElementChild
+  const places=document.getElementById('walkPlace')
+  let blocked=obstacles(site),yaw=0,pitch=0,look,thumb,sx=0,sy=0,frame=0,last=0,timer
+  function draw(){
+    pitch=T.MathUtils.clamp(pitch,-1.34,1.34)
+    target.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(2).add(p)
+    camera.lookAt(target)
+    render()
+    clearTimeout(timer)
+    timer=setTimeout(save,140)
+  }
+  function place(id){
+    const [x,z,dx,dz]=starts[id]
+    p.set(x,eye+ground(x,z,site,layout),z)
+    yaw=Math.atan2(dx,-dz)
+    pitch=-.07
+    places.value=''
+    draw()
+  }
+  function tick(now){
+    frame=0
+    const dt=T.MathUtils.clamp((now-last)/1000,0,.4)
+    last=now
+    const key=k=>Number(keys.has(k))
+    yaw+=(key('ArrowRight')-key('ArrowLeft'))*dt*1.65
+    const forward=key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')+sy
+    const side=key('KeyD')-key('KeyA')+sx
+    const step=dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?3.9:1.75)/Math.max(1,Math.hypot(side,forward))
+    const sin=Math.sin(yaw),cos=Math.cos(yaw)
+    if(forward||side)advance(p,(sin*forward+cos*side)*step,(sin*side-cos*forward)*step,blocked)
+    const height=eye+ground(p.x,p.z,site,layout)
+    p.y=T.MathUtils.damp(p.y,height,14,dt)
+    draw()
+    if(keys.size||sx||sy||Math.abs(height-p.y)>.002)frame=requestAnimationFrame(tick)
+  }
+  function run(){
+    if(frame)return
+    last=performance.now()
+    frame=requestAnimationFrame(tick)
+  }
+  function center(){
+    thumb=undefined
+    sx=sy=0
+    dot.style.transform=''
+  }
+  function stop(){
+    keys.clear()
+    look=null
+    center()
+    cancelAnimationFrame(frame)
+    frame=0
+  }
+  listen(window,'blur',stop)
+  listen(document,'visibilitychange',stop)
+  listen(window,'keydown',e=>{
+    if(e.code==='Escape'){exit();return}
+    if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea'))return
+    if(!['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code))return
+    e.preventDefault()
+    keys.add(e.code);run()
+  })
+  listen(window,'keyup',e=>{
+    if(!keys.has(e.code))return
+    if(frame && performance.now()-last>16){
+      cancelAnimationFrame(frame)
+      tick(performance.now())
+    }
+    keys.delete(e.code)
+  })
+  listen(places,'change',()=>{if(places.value)place(places.value);places.blur()})
+  listen(canvas,'pointerdown',e=>{
+    if(look||e.button!==0)return
+    canvas.setPointerCapture(e.pointerId)
+    look=e
+  })
+  listen(canvas,'pointermove',e=>{
+    if(look?.pointerId!==e.pointerId)return
+    const gain=e.pointerType==='touch'?.006:.004
+    yaw+=(e.clientX-look.clientX)*gain
+    pitch-=(e.clientY-look.clientY)*gain
+    look=e
+    draw()
+  })
+  listen(canvas,'lostpointercapture',()=>{look=null})
+  function steer(e){
+    if(thumb!==e.pointerId)return
+    const r=stick.getBoundingClientRect()
+    const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+    const max=r.width*.32,d=Math.max(max,Math.hypot(x,y))
+    sx=x/d;sy=-y/d
+    dot.style.transform='translate('+sx*max+'px,'+(-sy*max)+'px)'
+    run()
+  }
+  listen(stick,'pointerdown',e=>{thumb=e.pointerId;stick.setPointerCapture(thumb);steer(e)})
+  listen(stick,'pointermove',steer)
+  listen(stick,'lostpointercapture',center)
+  return {
+    target,getAzimuthalAngle:()=>-yaw,
+    start(){
+      places.value=''
+      if(!saved || blocked(saved.position[0],saved.position[2]))return place('gate')
+      p.fromArray(saved.position)
+      p.y=eye+ground(p.x,p.z,site,layout)
+      const d=target.fromArray(saved.target).sub(p)
+      yaw=Math.atan2(d.x,-d.z)
+      pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))
+      draw()
+    },
+    rebuild(){
+      blocked=obstacles(site)
+      if(!blocked(p.x,p.z))return run()
+      // A swinging door can displace the visitor a short distance.
+      for(let d=.05;d<1;d+=.05)for(let k=0;k<16;k++){
+        const a=k*Math.PI/8,x=p.x+d*Math.cos(a),z=p.z+d*Math.sin(a)
+        if(!blocked(x,z)){p.x=x;p.z=z;run();return}
+      }
+      place('gate')
+    },
+    dispose(){controller.abort();stop();clearTimeout(timer)}
+  }
+}

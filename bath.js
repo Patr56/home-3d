@@ -62,6 +62,7 @@ export function bath(layout=defaultBath){
   // The deep part occupies only the garden half of the north gable. Return
   // along the facade to meet the door; the steps descend parallel to the path.
   const end=entry+.74, outer=5.88, back=2.55, left=-2.2
+  root.userData.deckEnd=end
   for(const [x0,x1,z0,z1] of [[left,-.035,back,5.04],[left,end,5.04,outer]]){
     const count=Math.ceil((z1-z0)/.13), dz=(z1-z0)/count
     for(let i=0;i<count;i++)box(i%3?timber:oak,(x0+x1)/2,-.022,z0+(i+.5)*dz,x1-x0,.044,dz-.005)

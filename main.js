@@ -1,3 +1,4 @@
+import {walking} from './walk.js';
 import {finishes} from './finishes.js';
 import {garden} from './garden.js';
 import {parkTable} from './workroom.js';
@@ -82,7 +83,7 @@ function showHouse(){
   $('doorHelp').textContent=above?'Нажмите внутри дуги, чтобы открыть или закрыть одну дверь.':'Нажмите на полотно, чтобы открыть или закрыть одну дверь.';
   for(const btn of document.querySelectorAll('[data-house]'))
     btn.setAttribute('aria-pressed',active===btn.dataset.house);
-  showInterior(site.getObjectByName('Жилой дом'),above?'plan':inside?'inside':null,closedRooms);
+  showInterior(site.getObjectByName('Жилой дом'),active==='walk'?'walk':above?'plan':inside?'inside':null,closedRooms);
 }
 for(const btn of document.querySelectorAll('[data-house]'))btn.onclick=()=>{
   showPitch(false);
@@ -295,14 +296,42 @@ function render(){
   renderer.render(scene,camera);
 }
 function refresh(){
+  if(active==='walk')controls.rebuild();
   renderer.shadowMap.needsUpdate=true;
   render();
   saveCamera();
 }
+let previousView;
+function leaveWalk(){
+  if(active!=='walk')return;
+  toggle(false);
+  const mode=previousView?.mode||'overview';
+  view(mode,previousView);
+  $('shopPanel').hidden=!['workshop','interior'].includes(mode);
+  $('bathPanel').hidden=!bathModes.includes(mode);
+  showPitch(['carport','parking'].includes(mode));
+  previousView=null;
+}
+$('walkExit').onclick=leaveWalk;
+$('walkToggle').onclick=()=>{
+  if(active==='walk')return leaveWalk();
+  saveCamera();
+  previousView=readView();
+  toggle(false);showPitch(false);
+  $('shopPanel').hidden=$('bathPanel').hidden=true;
+  view('walk');
+};
 function view(mode,saved){
   active=mode;
+  const onFoot=mode==='walk';
+  document.body.classList.toggle('walking',onFoot);
+  $('walkHUD').hidden=!onFoot;
+  $('walkToggle').setAttribute('aria-pressed',onFoot);
+  $('walkToggle').setAttribute('aria-label',onFoot?'Выйти из прогулки':'Прогулка');
+  $('walkToggle').querySelector('span').textContent=onFoot?'Выйти':'Прогулка';
+  $('walkToggle').title=onFoot?'Выйти из прогулки (Esc)':'Прогулка от первого лица';
   showCarport();
-  labels.visible=mode!=='parking' && $('dimensions').checked;
+  labels.visible=!onFoot && mode!=='parking' && $('dimensions').checked;
   $('parkPlan').setAttribute('aria-pressed',mode==='parking');
   showHouse();
   $('terracePanel').hidden=mode!=='terrace' && mode!=='table';
@@ -319,8 +348,22 @@ function view(mode,saved){
   plan.clearViewOffset();
   perspective.clearViewOffset();
   const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,onFoot?1.15:1.6));
   renderer.setSize(w,h);
   controls?.dispose();
+  if(onFoot){
+    camera=perspective;
+    camera.aspect=w/h;
+    camera.fov=w<h?84:70;
+    camera.zoom=1;
+    camera.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate=true;
+    controls=walking({site,layout,camera,canvas:renderer.domElement,saved,render,save:saveCamera,exit:leaveWalk});
+    controls.start();
+    saveCamera();
+    return;
+  }
+  renderer.shadowMap.needsUpdate=true;
   camera= mode==='parking'||mode==='walkPlan'||mode==='plan'||floorPlan||bbqPlan||housePlan ? plan : perspective;
   controls=new OrbitControls(camera,renderer.domElement);
   controls.minDistance=1;
@@ -462,7 +505,7 @@ for(const id of ['dimensions','assumptions']){
   const layer=site.getObjectByName(id);
   if(!layer){$(id).parentElement.remove();continue}
   layer.visible=$(id).checked;
-  $(id).onchange=()=>{site.getObjectByName(id).visible=$(id).checked;refresh()};
+  $(id).onchange=()=>{site.getObjectByName(id).visible=$(id).checked && !(id==='dimensions' && active==='walk');refresh()};
 }
 function showCarport(){
   const canopy=site.getObjectByName('Навес');
@@ -643,7 +686,7 @@ for(const button of document.querySelectorAll('[data-size],[data-side]')){
   };
 }
 bindPicking(renderer.domElement,()=>site,()=>camera,(name,hit)=>{
-  if(name==='Жилой дом' && ['housePlan','houseInside'].includes(active)){
+  if(name==='Жилой дом' && ['housePlan','houseInside','walk'].includes(active)){
     const id=doorAt(site.getObjectByName(name),hit,active==='housePlan');
     if(id!==undefined){
       if(id==='Д-2')setDoor(!doorOpen);
@@ -654,6 +697,7 @@ bindPicking(renderer.domElement,()=>site,()=>camera,(name,hit)=>{
       return;
     }
   }
+  if(active==='walk')return;
   if(name==='Барбекю' && !bbqModes.includes(active))return bbqView('bbq');
   if(['Баня','Мастерская','Навес'].includes(name))$('housePanel').hidden=true;
   $('bathPanel').hidden=name!=='Баня';
@@ -779,6 +823,7 @@ function saveCamera(){
   return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+($('plants').checked?'':'&plants=off')+($('textures').checked?'':'&textures=off')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
 }
 function restoreCamera(){
+  previousView=null;
   clearTimeout(saveTimer);
   const saved=readView();
   setDoor(saved?.doorOpen??true);

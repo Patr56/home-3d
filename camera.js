@@ -1,5 +1,5 @@
 // Keep old camera links readable. The optional pitch is in degrees.
-const modes = ['overview','house','houseInside','parking','walkPlan','housePlan','terrace','table','plan','carport','workshop','interior','bath','bathInside','bathPlan','bbq','bbqPlan']
+const modes = ['overview','walk','house','houseInside','parking','walkPlan','housePlan','terrace','table','plan','carport','workshop','interior','bath','bathInside','bathPlan','bbq','bbqPlan']
 const key = 'home-3d-camera-v1'
 
 export function encodeView(mode, camera, target, layers, pitch, shop, hideBath=false, choice='original', bbq='off',doorOpen=true,closedRooms=[]) {

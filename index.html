@@ -15,6 +15,7 @@
       <div><h1>Дом и участок</h1><p>3D-модель · 10 соток</p></div>
     </div>
     <div class="actions">
+      <button id="walkToggle" aria-label="Прогулка"><svg><circle cx="13" cy="4" r="2"/><path d="m5 13 2-4 5-2 4 5 4 1M12 7l-2 8-5 6m6-8 5 3 2 6"/></svg><span>Прогулка</span></button>
       <button id="copyView" title="Скопировать ссылку на текущий ракурс" aria-label="Скопировать ссылку на ракурс"><svg><path d="M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7L11 5M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7 7l2-2"/></svg><span>Ссылка на вид</span></button>
       <button id="options" aria-expanded="false" aria-controls="layers" aria-label="Слои" title="Слои"><svg><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>Слои</span></button>
       <button id="export" title="Скачать модель для Blender" aria-label="Скачать GLB"><svg><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span>Скачать GLB</span></button>
@@ -165,6 +166,21 @@
     <button id="atTable">К столу</button>
     <button id="swingDoor">Закрыть дверь</button>
   </div>
+  <section id="walkHUD" hidden aria-label="Прогулка от первого лица">
+    <div id="walkBar">
+      <select id="walkPlace" aria-label="Перейти к месту">
+        <option value="" disabled selected>Перейти к…</option>
+        <option value="gate">Калитка</option><option value="steps">Ступени террасы</option>
+        <option value="terrace">Терраса</option><option value="home">В доме</option>
+        <option value="garden">Теплицы</option><option value="workshop">Мастерская</option>
+        <option value="bath">Баня</option>
+      </select>
+      <button id="walkExit">Завершить</button>
+    </div>
+    <div id="walkStick" role="group" aria-label="Потяните джойстик для движения"><i></i></div>
+    <div id="walkTip"><b>W A S D</b> или стрелки · Shift — быстрее · Тяните для обзора · Нажмите на дверь дома</div>
+    <div id="walkTouchTip">Джойстик — ходьба<br>Смахните для обзора</div>
+  </section>
   <aside>
     <div id="compass" aria-label="Направление на север"><div><b>С</b><svg viewBox="0 0 20 32"><path fill="#bc562d" d="M10 0 17 18 10 15 3 18Z"/><path fill="#91a49d" d="M10 32 17 18 10 15 3 18Z"/></svg></div></div>
     <div class="tools">

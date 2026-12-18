@@ -210,7 +210,7 @@ export function buildInterior(floor,entryZ,steel){
 }
 
 export function showInterior(house,section,closed=new Set()){
-  house.getObjectByName('Кровля и фасады').visible=!section
+  house.getObjectByName('Кровля и фасады').visible=!section||section==='walk'
   const interior=house.getObjectByName('Помещения дома')
   interior.getObjectByName('Обозначения на плане дома').visible=section==='plan'
   interior.traverse(obj=>{

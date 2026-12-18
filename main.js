@@ -1,3 +1,4 @@
+import {finishes} from './finishes.js';
 import {garden} from './garden.js';
 import {parkTable} from './workroom.js';
 import {setParking,reach} from './parking.js';
@@ -531,7 +532,7 @@ for(const id of ['trunks','leaves'])$(id).onclick=()=>{
   updateParking();refresh();
 };
 function disposeGroup(group){
-  group.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});
+  group.traverse(o=>{o.geometry?.dispose();if(o.isSprite)o.material?.map?.dispose();o.material?.dispose()});
 }
 function updateCarport(){
   const old=site.getObjectByName('Навес');
@@ -658,7 +659,10 @@ bindPicking(renderer.domElement,()=>site,()=>camera,(name,hit)=>{
 });
 $('carport').onchange=()=>{showCarport();refresh()};
 $('shadow').onchange=()=>{sun.castShadow=active!=='housePlan' && $('shadow').checked;refresh()};
+$('plants').onchange=$('textures').onchange=()=>{lighting();refresh()};
 function lighting(){
+  site.getObjectByName('Озеленение и подсветка').visible=$('plants').checked;
+  finishes(site,$('textures').checked);
   const evening=$('evening').checked;
   document.body.classList.toggle('evening',evening);
   sky.color.setHex(evening?0x9abbee:0xfffcf4);
@@ -756,7 +760,7 @@ let saveTimer, toastTimer;
 function saveCamera(){
   clearTimeout(saveTimer);
   const flags=layerIds.reduce((bits,id,i)=>bits|($(id).checked<<i),canopyModes.indexOf($('carport').value)<<4);
-  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
+  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+($('plants').checked?'':'&plants=off')+($('textures').checked?'':'&textures=off')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
 }
 function restoreCamera(){
   clearTimeout(saveTimer);
@@ -770,6 +774,8 @@ function restoreCamera(){
   changeStudio(Object.hasOwn(sizes,size) && ['front','end'].includes(side)?size+'-'+side:defaultLayout);
   $('shopPanel').hidden=!$('studioVisible').checked || !['workshop','interior'].includes(saved?.mode);
   $('bbqVisible').checked=['open','full'].includes(saved?.bbq)||bbqModes.includes(saved?.mode);
+  $('plants').checked=!saved?.hidePlants;
+  $('textures').checked=!saved?.plain;
   $('paths').checked=!saved?.hidePaths;
   $('services').checked=!!saved?.nets;
   $('tubVisible').checked=!saved?.hideTub;

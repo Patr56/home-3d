@@ -14,7 +14,10 @@ export const starts={
   home:[s.houseX+.2,s.houseZ+4.4,1,0],
   garden:[7.35,19.65,-.32,1],
   workshop:[20.22,22.94,0,1],
-  bath:[22.97,7.36,1,-.28]
+  bath:[22.97,7.36,1,-.28],
+  shed6:[25.55,26.787,1,0],
+  shed5:[25.61,17.92,0,1],
+  toilet:[4.33,30.681,-1,0]
 }
 
 // Slice visible geometry at torso and rail heights, then bucket the segments
@@ -32,6 +35,11 @@ export function obstacles(site){
         if(!cells.has(key))cells.set(key,[])
         cells.get(key).push(edge)
       }
+  }
+  // The toilet seat is below all three horizontal slices.
+  if(site.getObjectByName('assumptions').visible){
+    const {x,z}=site.getObjectByName('Уличный туалет').position
+    segment(x-.1,z-s.toilet.width/2,x-.1,z+s.toilet.width/2)
   }
   const points=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
   site.traverseVisible(obj=>{
@@ -90,7 +98,15 @@ export function ground(x,z,site,layout=defaultLayout){
   }
   if(site.getObjectByName('assumptions').visible){
     const [shed,store]=s.cabins
-    const ramp=survey.depth-shed.sideSetback-shed.length-store.gap-store.width
+    const front=survey.width-shed.setback-shed.width
+    const end=survey.depth-shed.sideSetback
+    const wall=end-shed.length-store.gap-store.width
+    if(x>=front && x<=front+shed.width && z>=end-shed.length && z<=end)return .25
+    if(x>=front-.38 && x<front && Math.abs(z-(end-shed.length/2+shed.doorX))<=.52)return .195
+    if(z>=wall && z<=wall+store.width && x>=survey.width-store.setback-store.length && x<=survey.width-store.setback)return .25
+    const wc=site.getObjectByName('Уличный туалет').position
+    if(Math.abs(x-wc.x)<s.toilet.depth/2 && Math.abs(z-wc.z)<s.toilet.width/2)return .137
+    const ramp=wall
     const mid=survey.width-store.setback-store.length/2-store.doorX
     if(Math.abs(x-mid)<=store.ramp.width/2 && z>=ramp-store.ramp.run && z<=ramp)
       return .25*(1-(ramp-z)/store.ramp.run)
@@ -126,7 +142,7 @@ export function walking({site,layout,camera,canvas,saved,render,save,exit}){
     const [x,z,dx,dz]=starts[id]
     p.set(x,eye+ground(x,z,site,layout),z)
     yaw=Math.atan2(dx,-dz)
-    pitch=-.07
+    pitch=['toilet','shed6','shed5'].includes(id)?-.37:-.07
     places.value=''
     draw()
   }

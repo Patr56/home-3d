@@ -1,3 +1,4 @@
+import {hinge} from './yard-doors.js'
 import {flagstones} from './flagstone.js'
 import {planting} from './planting.js'
 import {garden} from './garden.js'
@@ -112,22 +113,39 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  const wood=0xc17a35, edge=0x875027, dark=0x493a31, rise=.13
  const frontX=D/2
  box(wc,dark,0,0,D,.10,W,.07)
- box(wc,edge,0,0,D-.01,H-rise-.12,W-.01,(H-rise+.12)/2)
+ wc.userData.threshold=[frontX,0]
+ const halfLeaf=(W-.21)/2
+ const wcDoor=hinge(wc,4,frontX+.032,-halfLeaf,1)
+ box(wc,edge,-frontX+.02,0,.032,H-rise-.12,W-.01,(H-rise+.12)/2)
+ for(const side of [-1,1])box(wc,edge,0,side*(W/2-.022),D,H-rise-.12,.03,(H-rise+.12)/2)
+ for(let i=0;i<8;i++)box(wc,wood,(i+.5)*D/8-frontX,0,D/8-.005,.022,W-.055,.126)
+ box(wcDoor,edge,-.026,halfLeaf,.032,H-rise-.14,2*halfLeaf,(H-rise+.12)/2)
+ // Illustrative wood-clad bench and seat, with an open standing area.
+ box(wc,wood,-.34,0,.44,.385,W-.082,.33)
+ box(wc,0xe0b57c,-.34,0,.48,.037,W-.082,.54)
+ for(const [color,r,y] of [[0xf4eee2,.199,.582],[0x453731,.141,.605]]){
+   const rim=new T.Mesh(new T.CylinderGeometry(r,r,.044,40),new T.MeshStandardMaterial({color}))
+   rim.position.set(-.33,y,0)
+   wc.add(rim)
+ }
+ box(wc,0xe0b57c,-.462,0,.18,.035,W-.11,1.52)
+ box(wc,dark,.08,.455,.14,.12,.064,.83)
+ box(wc,0xf3edda,.08,.384,.115,.115,.107,.82)
  const boards=[0xe09b48,0xda8f3a,0xd78b38,0xe39a41]
  const pitch=(H-rise-.12)/16
  for(let i=0;i<16;i++){
   const y=.12+pitch*(i+.5)
   for(const sign of [-1,1])box(wc,boards[i%4],0,sign*W/2,D,pitch-.005,.022,y)
   box(wc,boards[i%4],-frontX,0,.022,pitch-.005,W,y)
-  box(wc,boards[i%4],frontX+.016,0,.036,pitch-.005,W-.20,y)
+  box(wcDoor,boards[i%4],0,halfLeaf,.036,pitch-.005,2*halfLeaf,y)
  }
  for(const sign of [-1,1]){
   for(const side of [-1,1])box(wc,edge,side*frontX,sign*(W/2-.022),.06,H-rise-.075,.06,(H-rise+.075)/2)
   box(wc,wood,frontX+.018,sign*(W/2-.057),.055,H-.12,.088,(H+.12)/2)
  }
  box(wc,wood,frontX,0,.055,rise,W,H-rise/2)
- box(wc,dark,frontX+.055,.31,.05,.14,.035,1.05)
- for(const y of [.35,1.82])box(wc,dark,frontX+.04,-.36,.025,.048,.17,y)
+ for(const side of [-1,1])box(wcDoor,dark,side*.056,halfLeaf+.31,.05,.14,.035,1.05)
+ for(const y of [.35,1.82])box(wcDoor,dark,.024,.065,.025,.048,.17,y)
  const angle=Math.atan(rise/D)
  for(const sign of [-1,1]){
   const gable=new T.BufferGeometry()

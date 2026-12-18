@@ -1,3 +1,4 @@
+import {setYardDoors,nearbyDoor} from './yard-doors.js';
 import {walking} from './walk.js';
 import {finishes} from './finishes.js';
 import {garden} from './garden.js';
@@ -252,7 +253,35 @@ $('bbqVisible').onchange=()=>{
   if(!$('bbqVisible').checked && bbqModes.includes(active))view('overview');
   else {showBBQ();refresh()}
 };
+let yardMask=0;
+$('walkPlace').addEventListener('change',()=>{
+  if(['shed6','shed5','toilet'].includes($('walkPlace').value) && !$('assumptions').checked){
+    $('assumptions').checked=site.getObjectByName('assumptions').visible=true;
+    refresh();
+  }
+});
+function toggleYardDoor(id){
+  yardMask^=id;
+  setYardDoors(site,yardMask);
+  refresh();
+}
+$('yardAction').onclick=()=>{
+  const item=nearbyDoor(site,camera.position);
+  if(item)toggleYardDoor(item.id);
+};
+document.addEventListener('keydown',e=>{
+  if(active==='walk' && e.code==='KeyE' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey &&
+    !e.target.matches('input,select,textarea') && !$('yardAction').hidden)$('yardAction').click();
+});
 function render(){
+  if(active==='walk'){
+    const item=nearbyDoor(site,camera.position);
+    $('yardAction').hidden=!item;
+    if(item){
+      const action=(yardMask&item.id?'Закрыть':'Открыть')+(item.id===2?' створки':' дверь');
+      if($('yardAction').textContent!==action)$('yardAction').textContent=action;
+    }
+  }
   showGarden();
   drawGaps();
   if(active==='housePlan'){
@@ -686,6 +715,9 @@ for(const button of document.querySelectorAll('[data-size],[data-side]')){
   };
 }
 bindPicking(renderer.domElement,()=>site,()=>camera,(name,hit)=>{
+  for(let node=hit.object;node;node=node.parent){
+    if(node.userData.yardDoor)return toggleYardDoor(node.userData.yardDoor);
+  }
   if(name==='Жилой дом' && ['housePlan','houseInside','walk'].includes(active)){
     const id=doorAt(site.getObjectByName(name),hit,active==='housePlan');
     if(id!==undefined){
@@ -820,7 +852,7 @@ let saveTimer, toastTimer;
 function saveCamera(){
   clearTimeout(saveTimer);
   const flags=layerIds.reduce((bits,id,i)=>bits|($(id).checked<<i),canopyModes.indexOf($('carport').value)<<4);
-  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+($('plants').checked?'':'&plants=off')+($('textures').checked?'':'&textures=off')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
+  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+($('plants').checked?'':'&plants=off')+($('textures').checked?'':'&textures=off')+(yardMask?'&yard='+yardMask:'')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
 }
 function restoreCamera(){
   previousView=null;
@@ -856,6 +888,8 @@ function restoreCamera(){
   lighting();
   renderer.shadowMap.needsUpdate=true;
   $('moveTable').setAttribute('aria-pressed',!!saved?.table);
+  yardMask=saved?.yard||0;
+  setYardDoors(site,yardMask);
   restoreParking(saved?.parking);
   parkingTab(saved?.mode==='parking');
   view(saved?.mode || 'overview',saved);
@@ -902,6 +936,7 @@ function rebuild(){
  site=buildSite(slope(),layout,choice);scene.add(site);
  setDoor(doorOpen);
  labels=site.getObjectByName('dimensions');
+ setYardDoors(site,yardMask);
  updateParking();
  labels.visible=$('dimensions').checked=$('assumptions').checked=true;
  showCarport();

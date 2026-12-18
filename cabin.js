@@ -1,3 +1,4 @@
+import {hinge} from './yard-doors.js'
 import {wallLamp} from './lamps.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -26,14 +27,55 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
       box(0x8e8a82,-a+.28+i*(length-.56)/spans,.065,s*(b-.24),.4,.13,.28)
     box(steel,0,.19,s*(b-.24),length-.1,.12,.15)
   }
-  box(timber,0,floor+wallHeight/2,0,length-.03,wallHeight,width-.03)
+  const double=!!ramp, doorH=double?1.91:1.99
+  const doorW=double?ramp.width:.94, leafCount=double?2:1
+  const left=doorX-doorW/2,right=doorX+doorW/2
+  g.userData.threshold=double?[-doorX,-b]:[-b,doorX]
+  const pine=0xe0b57c, pale=0xe0bf98
+  // Board floor, lining and the actual opening through both wall layers.
+  for(let i=0;i<16;i++)box(i%3?0xb48863:0xad7954,0,floor-.023,(i+.5)*width/16-b,length,.046,width/16-.003)
+  box(pale,0,floor+wallHeight/2,-b+.051,length-.04,wallHeight,.07)
+  for(const side of [-1,1])box(pale,side*(a-.051),floor+wallHeight/2,0,.07,wallHeight,width-.065)
+  const frontHeight=wallHeight+rise
+  for(const [l,r] of [[-a,left],[right,a]])box(pale,(l+r)/2,floor+frontHeight/2,b-.051,r-l,frontHeight,.07)
+  box(pale,doorX,floor+(frontHeight+doorH)/2,b-.051,doorW,frontHeight-doorH,.07)
+  for(const x of [left-.027,right+.027])box(trim,x,floor+doorH/2,b-.02,.054,doorH,.15)
+  box(trim,doorX,floor+doorH+.024,b-.02,doorW+.108,.048,.15)
+  for(let i=0;i<16;i++){
+    box(timber,0,floor+.12+i*.126,-b+.089,length-.16,.006,.008)
+    for(const side of [-1,1])box(timber,side*(a-.089),floor+.12+i*.126,0,.008,.006,width-.16)
+  }
+  // An illustrative storage bay at the rear. Leave the entrance aisle clear.
+  const rackX=double?-.93:1.52
+  for(const x of [rackX-.93,rackX+.93])for(const z of [-b+.15,-b+.54])
+    box(steel,x,floor+.91,z,.049,1.82,.049)
+  for(let i=0;i<5;i++){
+    const y=floor+.17+i*.39
+    box(pine,rackX,y,-b+.35,1.94,.043,.47)
+    if(i===4)continue
+    for(let j=0;j<3;j++){
+      const x=rackX-.59+j*.59
+      if((i+j)%4===0)continue
+      const color=[0x557672,0x966948,0x496278][(i+j)%3]
+      box(color,x,y+.151,-b+.35,.49,.254,.36)
+      box(trim,x,y+.281,-b+.35,.51,.025,.38)
+      box(0xece1c4,x,y+.168,-b+.163,.135,.062,.015)
+    }
+  }
+  // Warm ceiling lining follows the single slope.
+  box(pine,0,low+rise/2-.022,0,length-.15,.032,(width-.14)/Math.cos(pitch),-pitch)
+  for(let i=0;i<=length;i++)box(timber,(i/length-.5)*(length-.27),low+rise/2-.075,0,.074,.09,width-.17,-pitch)
   const course=wallHeight/17
   for(const s of [-1,1]){
     const height=wallHeight+(s>0?rise:0)
     const rows=Math.ceil(height/course)
     for(let i=0;i<rows;i++){
       const h=Math.min(course,height-i*course)
-      if(h>.004)box(siding,0,floor+i*course+h/2,s*(b-.009),length-.025,h-.004,.018)
+      if(h<=.004)continue
+      for(const [l,r] of s>0?[[-a+.0125,left],[right,a-.0125]]:[[-a+.0125,a-.0125]])
+        box(siding,(l+r)/2,floor+i*course+h/2,s*(b-.009),r-l,h-.004,.018)
+      const bottom=Math.max(doorH,i*course),top=i*course+h
+      if(s>0 && top-bottom>.004)box(siding,doorX,floor+(bottom+top)/2,b-.009,doorW,top-bottom-.004,.018)
     }
     for(let i=0;i<17;i++)
       box(siding,s*(a-.009),floor+(i+.5)*course,0,.018,course-.004,width-.025)
@@ -43,7 +85,8 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
     part(siding,cheek.rotateY(-Math.PI/2).translate(s*a+(s<0?.02:0),0,0))
     for(const dir of [-1,1])
       box(trim,dir*(a-.034),floor+height/2,s*(b-.034),.088,height,.088)
-    box(steel,0,floor+.038,s*b,length,.076,.022)
+    for(const [l,r] of s>0?[[-a,left],[right,a]]:[[-a,a]])
+      box(steel,(l+r)/2,floor+.038,s*b,r-l,.076,.022)
     box(steel,s*a,floor+.038,0,.022,.076,width)
   }
   const run=(width+.24)/Math.cos(pitch)
@@ -55,20 +98,23 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
   }
   for(let i=0;i<=length*4;i++)box(steel,-a+i*.25,mid+.083,0,.025,.031,run,-pitch)
   // Photos 44/54 show the double door on the right when facing the ramp.
-  const double=!!ramp, doorH=double?1.91:1.99
-  const doorW=double?ramp.width:.94, leafCount=double?2:1
-  const plankH=(doorH-.12)/15
-  box(trim,doorX,floor+doorH/2,b+.028,doorW,doorH,.07)
+  flush(g)
   for(let i=0;i<leafCount;i++){
-    const u=doorX+(i-(leafCount-1)/2)*doorW/leafCount
+    const side=double&&!i?-1:1, span=doorW/leafCount-.008
+    const leaf=hinge(g,double?2:1,doorX+side*doorW/2,b+.047,side)
+    const u=-side*span/2
+    box(trim,u,floor+doorH/2,0,span,doorH-.012,.067)
+    const plankH=(doorH-.12)/15
     for(let j=0;j<15;j++)
-      box(siding,u,floor+.06+(j+.5)*plankH,b+.066,doorW/leafCount-.088,plankH-.006,.019)
-    for(const y of [.23,doorH-.25])
-      box(steel,u+(double&&!i?-1:1)*(doorW/leafCount/2-.035),floor+y,b+.082,.042,.105,.034)
+      box(siding,u,floor+.06+(j+.5)*plankH,.041,span-.08,plankH-.006,.019)
+    box(pine,u,floor+doorH/2,-.038,span-.084,doorH-.11,.016)
+    for(const y of [.23,doorH-.25])box(steel,0,floor+y,.056,.042,.105,.034)
+    if(side===1)for(const dir of [-1,1]){
+      box(trim,-span+.067,floor+.91,dir*.061,.065,.19,.037)
+      box(0xc5c3b8,-span+.114,floor+.94,dir*.093,.145,.028,.05)
+    }
+    flush(leaf)
   }
-  const lock=double?doorX:doorX-doorW/2+.055
-  box(trim,lock,floor+.91,b+.086,.065,.19,.037)
-  box(0xc5c3b8,lock+.047,floor+.94,b+.118,.145,.028,.05)
   if(double){
     // Sloping wooden ramp with flush bottom and top edges.
     const {width:w,run:r}=ramp
@@ -89,6 +135,9 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
   for(const u of windows){
     const y=floor+(double?1.73:1.39)
     const w=double?.55:.71, h=double?.55:1.08
+    box(trim,u,y,b-.096,w,h,.042)
+    box(0x9db7c1,u,y,b-.12,w-.10,h-.10,.012)
+    box(pine,u,y-h/2,b-.146,w+.064,.035,.16)
     box(trim,u,y,b+.031,w,h,.064)
     box(0x26373e,u,y,b+.068,w-.125,h-.12,.022)
     box(0x445861,u,y+h*.17,b+.081,w-.145,h*.50,.008)
@@ -101,10 +150,14 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
   for(const u of double?[-1.28,doorX]:windows)
     wallLamp(g,u,floor+wallHeight+rise-.215,b+.045)
   if(endLamp)wallLamp(g,endLamp*(a+.045),mid-.23,0,false,endLamp*Math.PI/2)
-  for(const [color,pieces] of frames){
-    const obj=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({color,roughness:.79}))
-    obj.castShadow=obj.receiveShadow=true
-    g.add(obj)
+  flush(g)
+  function flush(parent){
+    for(const [color,pieces] of frames){
+      const obj=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({color,roughness:.79}))
+      obj.castShadow=obj.receiveShadow=true
+      parent.add(obj)
+    }
+    frames.clear()
   }
   return g
 }

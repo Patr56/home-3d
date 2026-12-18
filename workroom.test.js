@@ -16,6 +16,7 @@ for(const [size,{room,width,split}] of Object.entries(sizes)){
     }
     const mid=width/2
     clear('Проход через открытую дверь',split-1.10,split+1.05,mid-.43,mid+.34)
+    clear('Отдельный вход в художественную',split+.21,split+1.07,width-1.10,width+.1)
     clear('Перед раковиной',split+.14,split+.99,.78,1.66)
     if(room===8){
       clear('Перед мольбертом',5.65,6.75,.70,3.15)
@@ -44,3 +45,17 @@ for(const [size,{room,width,split}] of Object.entries(sizes)){
     }
   })
 }
+
+import {parkTable} from './workroom.js'
+for(const side of ['front','end'])test('Сборочный стол освобождает вход · '+side,()=>{
+  const front=side==='front'
+  const shop=workshop({pitch:18},'4x8-'+side)
+  const table=shop.getObjectByName('Сборочный стол')
+  const bounds=()=>{shop.updateMatrixWorld(true);return new Box3().setFromObject(table,true)}
+  const start=bounds()
+  parkTable(shop,front,true)
+  const moved=bounds()
+  assert.ok(front?moved.max.x<1.35 && moved.min.x>.42:moved.min.z>2.825 && moved.max.z<3.90)
+  parkTable(shop,front,false)
+  assert.ok(bounds().equals(start))
+})

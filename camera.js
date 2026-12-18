@@ -24,7 +24,7 @@ export function readView() {
   const distance = Math.hypot(x-tx,y-ty,z-tz)
   if (distance<.99999 || distance>2000) return
   if (['plan','bathPlan','bbqPlan','parking','housePlan'].includes(mode) ? zoom<.42 || zoom>16 || x!==tx || z!==tz || y<=ty : zoom!==1) return
-  return {parking:params.get("park"),mode, position:[x,y,z], target:[tx,ty,tz], zoom, layers, pitch, shop, hideBath:params.get('bath')==='off',choice:params.get('layout'),bbq:params.get('bbq'),doorOpen:params.get('door')!=='closed',closedRooms:(params.get('closed')||'').split(',').filter(Boolean).map(Number)}
+  return {table:params.get('table')==='side',parking:params.get("park"),mode, position:[x,y,z], target:[tx,ty,tz], zoom, layers, pitch, shop, hideBath:params.get('bath')==='off',choice:params.get('layout'),bbq:params.get('bbq'),doorOpen:params.get('door')!=='closed',closedRooms:(params.get('closed')||'').split(',').filter(Boolean).map(Number)}
 }
 
 export function saveView(hash) {

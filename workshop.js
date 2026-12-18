@@ -71,15 +71,18 @@ export function workshop({pitch},layout=defaultLayout){
   }
   box(wood,length/2,floor-.082,depth-.025,length,.109,.05)
   for(const x of [.025,length-.025])box(wood,x,floor-.082,depth/2,.05,.109,depth-.10)
+  const art=along?split+.64:room-split-.64
   const entry=along?split/2:room+porch/2
   // In the shallow room the end doorway would otherwise face the vise.
   const endDoor=width/2+(width===3?.405:0)
   for(const dx of [-.57,.57])box(steel,entry+dx,.063,depth+.17,.085,.126,.31)
   for(const z of [.095,.27])box(honey,entry,.14,depth+z,1.52,.04,.17)
+  for(const dx of [-.38,.38])box(steel,art+dx,.063,depth+.17,.085,.126,.31)
+  for(const z of [.095,.27])box(honey,art,.14,depth+z,1.18,.04,.17)
   group('Настил и основание')
 
   // Cutaway retains the two far walls and the full floor plan.
-  // The outside door always leads to the woodworking room.
+  // The double door serves the woodworking room.
   const inside=workroom(room,width,split,along)
   if(!along){
     inside.scale.x=-1
@@ -90,16 +93,17 @@ export function workshop({pitch},layout=defaultLayout){
   const n=Math.ceil(width/.14)
   for(let i=0;i<n;i++)
     box([0xc3a080,0xb98d66,0xbd9671][i%3],room/2,floor-.01,(i+.5)*width/n,room,.02,width/n-.003)
-  // Low wall sills leave a clear gap at the double door in cutaway mode.
-  if(along){
-    box(wood,(entry-.825)/2,floor+.047,width-.05,entry-.825,.094,.1)
-    box(wood,(room+entry+.825)/2,floor+.047,width-.05,room-entry-.825,.094,.1)
-    box(wood,room-.05,floor+.047,width/2,.1,.094,width)
-  }else{
-    box(wood,room/2,floor+.047,width-.05,room,.094,.1)
-    for(const [a,b] of [[0,endDoor-.825],[endDoor+.825,width]])
-      box(wood,room-.05,floor+.047,(a+b)/2,.1,.094,b-a)
+  const openings=along?[[entry-.825,entry+.825],[art-.45,art+.45]]:[[art-.45,art+.45]]
+  function spans(end,fn){
+    let start=0
+    for(const [lo,hi] of end?(along?[]:[[endDoor-.825,endDoor+.825]]):openings){
+      fn(start,lo)
+      start=hi
+    }
+    fn(start,end?width:room)
   }
+  spans(false,(a,b)=>box(wood,(a+b)/2,floor+.047,width-.05,b-a,.094,.1))
+  spans(true,(a,b)=>box(wood,room-.05,floor+.047,(a+b)/2,.1,.094,b-a))
   group('Пол из досок')
   // 100 mm partition, 900 mm passage. Keep the low section in the cutaway.
   const divider=along?split:room-split, middle=width/2
@@ -135,10 +139,22 @@ export function workshop({pitch},layout=defaultLayout){
   for(const near of [false,true]){
     const z=near?width:0, x=near?room:0, dir=near?1:-1
     const h=height(z)-floor
+    if(near){
+      for(const end of [false,true]){
+        const top=end?eave:height(width)
+        spans(end,(a,b)=>detail(end,0xcbb293,(a+b)/2,(floor+top)/2,-.061,b-a,top-floor,.073))
+        detail(end,0xcbb293,(end?width:room)/2,(floor+2.12+top)/2,-.061,end?width:room,top-floor-2.12,.073)
+      }
+    }else{
     box(0xcbb293,room/2,floor+h/2,z-dir*.061,room-.04,h,.073)
     box(0xcbb293,x-dir*.06,(eave+floor)/2,width/2,.073,eave-floor,width-.04)
+    }
     for(let i=0;i*course<h-.006;i++){
       const y=floor+i*course,step=Math.min(course,height(z)-y)
+      if(near && i<16){
+        spans(false,(a,b)=>detail(false,cedar[i%7],(a+b)/2,y+step/2,-.012,b-a,step-.005,.024))
+        continue
+      }
       box(cedar[i%7],room/2,y+step/2,z-dir*.012,room-.01,step-.005,.024)
       // Fine streaks follow the grain along the horizontal boards.
       for(let j=0;j<4;j++){
@@ -148,6 +164,10 @@ export function workshop({pitch},layout=defaultLayout){
     }
     for(let i=0;i*course<eave-floor-.006;i++){
       const y=floor+i*course,step=Math.min(course,eave-y)
+      if(near && !along && i<16){
+        spans(true,(a,b)=>detail(true,cedar[(i+2)%7],(a+b)/2,y+step/2,-.012,b-a,step-.004,.024))
+        continue
+      }
       box(cedar[(i+2)%7],x-dir*.012,y+step/2,width/2,.028,step-.004,width-.025)
     }
     for(const end of [0,width]){
@@ -191,13 +211,23 @@ export function workshop({pitch},layout=defaultLayout){
     part(steel,u,y-h/2-.055,.085,w+.18,.042,.20)
   }
   if(along){
-    windowUnit(false,(room+split)/2,room===8?2.75:2.08,1.21,.95,3)
+
     windowUnit(true,width/2,1.48,.78,1.22,2)
     windowUnit(false,split-.51,.65,.82,1.22,1)
   }else{
-    windowUnit(false,(room-split)/2,room===8?2.75:2.08,1.21,.95,3)
+
     windowUnit(false,room-split/2,2.10,1.04,1.02,3)
   }
+  const center=(split+1.23+room-.13)/2
+  windowUnit(false,along?center:room-center,room-split-1.46,1.21,.95,room===8?3:2)
+  group('Окна',shell)
+  detail(false,trim,art,floor+1.06,.02,.98,2.12,.08)
+  detail(false,wood,art,floor+1.03,.076,.86,2.05,.05)
+  detail(false,0x456170,art,floor+1.40,.11,.68,1.10,.025)
+  for(const y of [.22,.52])detail(false,honey,art,floor+y,.11,.68,.26,.025)
+  detail(false,steel,art+(along?.31:-.31),floor+1,.15,.13,.04,.06)
+  group('Вход в художественную',shell)
+  wallLamp(shell,art,2.59,width+.052)
   const door=along?entry:endDoor
   function doorPart(c,u,y,out,w,h,d){
     detail(!along,c,door+u,floor+y,out,w,h,d)

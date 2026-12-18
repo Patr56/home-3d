@@ -1,3 +1,4 @@
+import {parkTable} from './workroom.js';
 import {setParking,reach} from './parking.js';
 import {areas,rooms,roomDoorIds,doorAt,showInterior} from './house-interior.js';
 import {bathLayouts,defaultBath} from './bath-layouts.js';
@@ -536,6 +537,9 @@ function showStudio(){
   for(const button of document.querySelectorAll('[data-side]'))
     button.setAttribute('aria-pressed',button.dataset.side===side);
   const dims=(a,b)=>a.toFixed(1).replace('.',',')+' × '+b.toFixed(1).replace('.',',')+' м';
+  $('moveTable').hidden=room!==8 || active!=='interior';
+  parkTable(studio,side==='front',pressed('moveTable'));
+  $('moveTable').textContent=pressed('moveTable')?'Вернуть сборочный стол':'Освободить вход';
   $('benchSize').textContent=dims(split-.15,width-.2);
   $('artSize').textContent=dims(room-split-.15,width-.2);
   $('frontSize').textContent='1,5 × '+room+' м';
@@ -579,6 +583,10 @@ function studioView(mode){
   view(mode);
 }
 $('closeShop').onclick=()=>{$('shopPanel').hidden=true};
+$('moveTable').onclick=()=>{
+  $('moveTable').setAttribute('aria-pressed',!pressed('moveTable'));
+  showStudio();refresh();
+};
 $('inside').onclick=()=>studioView('interior');
 $('outside').onclick=()=>studioView('workshop');
 $('studioVisible').onchange=()=>{showStudio();refresh()};
@@ -707,7 +715,7 @@ let saveTimer, toastTimer;
 function saveCamera(){
   clearTimeout(saveTimer);
   const flags=layerIds.reduce((bits,id,i)=>bits|($(id).checked<<i),canopyModes.indexOf($('carport').value)<<4);
-  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+'&park='+parkingState());
+  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
 }
 function restoreCamera(){
   clearTimeout(saveTimer);
@@ -736,6 +744,7 @@ function restoreCamera(){
   }
   lighting();
   renderer.shadowMap.needsUpdate=true;
+  $('moveTable').setAttribute('aria-pressed',!!saved?.table);
   restoreParking(saved?.parking);
   parkingTab(saved?.mode==='parking');
   view(saved?.mode || 'overview',saved);

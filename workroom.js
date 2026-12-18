@@ -89,7 +89,7 @@ export function workroom(length,depth,split,along){
       for(const y of [1.46,1.91])box(blue,x+.042,y,.206,.11,.041,.046)
       box(rust,x+.079,1.354,.206,.035,.18,.041)
     }
-    for(let i=0;i<3;i++)box(i%2?oak:birch,mid,.29+i*.065,.56,span-.4,.06,.22)
+    for(let i=0;i<3;i++)box(i%2?oak:birch,mid-.36,.29+i*.065,.56,span-1.11,.06,.22)
   }
 
   shift=0
@@ -105,13 +105,41 @@ export function workroom(length,depth,split,along){
   }
 
   }
+  // Compact mitre saw, dust collector under the bench, hose up to the saw.
+  const saw=large?2.89:2.44
+  box(green,saw,.963,.51,.63,.1,.49)
+  box(iron,saw,1.04,.36,.62,.11,.04)
+  round(metal,saw,1.20,.50,.153,.045,Math.PI/2)
+  round(iron,saw,1.20,.50,.042,.065,Math.PI/2)
+  box(green,saw,1.36,.51,.33,.06,.10)
+  box(iron,saw+.1,1.41,.51,.14,.05,.05)
+  round(blue,saw,.57,.53,.184,.37)
+  round(iron,saw,.78,.53,.199,.065)
+  round(iron,saw+.244,.92,.3,.03,.51)
+  for(const y of [.68,1.16])box(iron,saw+.127,y,.30,.29,.055,.055)
+  // Flat paper drawers below the drawing surface.
   if(large){
+    for(let i=0;i<5;i++){
+      box(oak,6.53,.22+i*.099,depth-.48,.47,.093,.51)
+      box(metal,6.53,.22+i*.099,depth-.75,.20,.02,.025)
+    }
+    const mobile=new T.Group()
+    mobile.name='Сборочный стол'
+    finish(g)
+    batches.clear()
     // Keep both ways around the assembly table clear with the door open.
     const x=1.945, z=2.28
     for(const dx of [-.55,.55])for(const dz of [-.30,.30])
-      box(iron,x+dx,.41,z+dz,.066,.82,.066)
+      {
+        box(iron,x+dx,.46,z+dz,.066,.72,.066)
+        round(iron,x+dx,.055,z+dz,.055,.049,Math.PI/2)
+        box(metal,x+dx,.111,z+dz,.071,.036,.065)
+      }
     box(birch,x,.846,z,1.36,.078,.80)
     for(let i=0;i<3;i++)box(i%2?oak:birch,x,.905,z-.122+i*.122,1.02,.04,.113)
+    finish(mobile)
+    g.add(mobile)
+    batches.clear()
   }
   // Face the open floor between the stool and the sofa.
   const easel=large?length-1.80:length-.8
@@ -128,9 +156,9 @@ export function workroom(length,depth,split,along){
   box(oak,easel,1.68,.578,.245,.042,.117)
 
   // Drawing table under the window, water jars, paint, paper and a stool.
-  const w=large?2.45:1.89, z=depth-.484
-  const table=large?split+.20+w/2:(length+split)/2
-  const seatX=table-(large?.33:.20), seatZ=z-(depth===3?.43:.60)
+  const w=large?1.40:1.24, z=depth-.484
+  const table=split+1.24+w/2
+  const seatX=table-.23, seatZ=z-.10
   for(const x of [table-w/2+.152,table+w/2-.152]){
     for(const s of [-1,1])box(oak,x,.39,z+s*.18,.067,.8,.074,0,s*.27)
     box(oak,x,.21,z,.057,.054,.49)
@@ -185,17 +213,28 @@ export function workroom(length,depth,split,along){
     g.add(couch)
   }
   if(!large){
-    const x=table+.57
-    box(0xa47a54,x,.37,z,.48,.72,.56)
+    const x=table+.22
+    box(0xa47a54,x,.37,z,.36,.72,.56)
     for(let i=0;i<3;i++){
-      box(birch,x,.15+i*.225,z-.293,.446,.20,.034)
+      box(birch,x,.15+i*.225,z-.293,.34,.20,.034)
       box(dark,x,.15+i*.225,z-.318,.151,.02,.024)
     }
   }
-  for(const [color,pieces] of batches){
+  function finish(parent){
+   for(const [color,pieces] of batches){
     const object=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({color,roughness:.72}))
     object.castShadow=object.receiveShadow=true
-    g.add(object)
+    parent.add(object)
+   }
   }
+  finish(g)
   return g
+}
+
+export function parkTable(studio,along,parked){
+  const table=studio.getObjectByName('Сборочный стол')
+  if(!table)return
+  table.rotation.y=parked && along?Math.PI/2:0
+  table.position.set(1.945,0,2.28).applyEuler(table.rotation).negate()
+  table.position.add(new T.Vector3(...(!parked?[1.945,0,2.28]:along?[.86,0,2.52]:[2.05,0,3.43])))
 }

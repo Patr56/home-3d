@@ -29,3 +29,32 @@ for(const [name,id,distance,level] of [['shed6',1,2.38,.25],['shed5',2,1.81,.25]
     assert.ok(Math.hypot(p.x-x,p.z-z)<.001)
   })
 }
+
+import {Vector3} from 'three'
+import {layoutSpec} from './workshop.js'
+for(const [i,layout] of ['4x8-front','4x8-end','3x6-front','3x6-end','4x6-end','4x6-front'].entries()){
+  const bath=['garden','original','family','compact','guests','family'][i]
+  test('Входы снаружи и внутри · '+layout+' · '+bath,()=>{
+    const scene=buildSite(undefined,layout,bath)
+    const closed=obstacles(scene)
+    setYardDoors(scene,32767)
+    const open=obstacles(scene)
+    for(const name of ['Теплица 1','Теплица 2','Баня','Мастерская']){
+      const unit=scene.getObjectByName(name)
+      for(const entry of unit.userData.entries){
+        const {id,x,z}=entry
+        const point=unit.localToWorld(new Vector3(x,0,z))
+        assert.ok(!open(point.x,point.z),name+' · '+id)
+        assert.ok(closed(point.x,point.z),name+' · '+id)
+        if(id===512||id>1024)continue
+        const cross=id===1024||id<128||id===128&&!layoutSpec(layout).along
+        const sign=id<128 && x>0?-1:1
+        const dx=cross?sign:0,dz=cross?0:sign
+        const p={x:point.x-1.10*dx,z:point.z-1.10*dz}
+        assert.equal(nearbyDoor(scene,p)?.id,id)
+        advance(p,1.58*dx,1.58*dz,open)
+        assert.ok(Math.abs(Math.hypot(p.x-point.x,p.z-point.z)-.48)<.001,name+' · '+id)
+      }
+    }
+  })
+}

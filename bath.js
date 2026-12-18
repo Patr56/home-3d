@@ -1,3 +1,4 @@
+import {pivotDoor,threshold} from './yard-doors.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -120,6 +121,7 @@ export function bath(layout=defaultBath){
   batch('Крытая веранда',shell)
   // Partition openings continue above the cut line, with removable door leaves.
   const ceiling=2.50
+  let doorId=1024
   for(const high of [false,true]){
     for(const [side,u,start,end,thick,...doors] of walls){
       const cut=thick===.15?.22:.64
@@ -135,9 +137,18 @@ export function bath(layout=defaultBath){
         wall(edge,a)
         if(high){
           section(pale,a,b,2.1,ceiling)
-          section(timber,a,b,0,2.1,.046)
           section(trim,a,b,2.06,2.12,thick+.02)
-          section(brass,b-.16,b-.05,.94,.98,.15)
+          if(thick<.15){
+            batch('Стены бани',shell)
+            section(timber,a,b,0,2.1,.046)
+            section(brass,b-.16,b-.05,.94,.98,.15)
+            batch('Внутренняя дверь бани',shell)
+            doorId*=2
+            // Clear the leaf in the walkthrough without assuming a hinge direction.
+            Object.assign(shell.children.at(-1).userData,{yardDoor:doorId,pocket:true})
+            const names=layout==='original'?['Гостиная','Парная','Душевая','Туалет']:['Гостиная','Душевая','Парная','Туалет']
+            threshold(root,doorId,side?u:m,side?m:u,names[Math.log2(doorId)-11])
+          }
         }else section(pine,a,b,-.02,0)
         edge=b
       }
@@ -149,7 +160,15 @@ export function bath(layout=defaultBath){
   // Vertical cedar cladding and corner trims. Glazing sits on the facade.
   const boards=Math.round(length/.14), pitch=length/boards
   for(const sign of [-1,1]){
-    for(let i=0;i<boards;i++)box([0xa87048,0xb47c51,0xb98255,0xad754c][i%4],(i+.5)*pitch,1.25,2.5+sign*2.514,pitch-.004,2.5,.028)
+    for(let i=0;i<boards;i++){
+      const lo=i*pitch+.002,hi=(i+1)*pitch-.002
+      const color=[0xa87048,0xb47c51,0xb98255,0xad754c][i%4]
+      if(sign===1 && hi>entry-.47 && lo<entry+.47){
+        box(color,(lo+hi)/2,2.30,5.014,hi-lo,.40,.028)
+        for(const [a,b] of [[lo,entry-.47],[entry+.47,hi]])
+          if(a<b)box(color,(a+b)/2,1.05,5.014,b-a,2.1,.028)
+      }else box(color,(lo+hi)/2,1.25,2.5+sign*2.514,hi-lo,2.5,.028)
+    }
     for(let i=0;i<36;i++)box([0xac7549,0xb77e51,0xb37c52][i%3],half+sign*(half+.014),1.25,(i+.5)*5/36,.028,2.50,5/36-.004)
     for(const x of [.03,length-.03])box(trim,x,1.25,2.5+sign*2.48,.13,2.5,.13)
   }
@@ -177,13 +196,18 @@ export function bath(layout=defaultBath){
   windowAt(true,1,2.03,1.52,1.51,1.12,2)
   windowAt(false,-1,length-1.34,1.56,compact?1.10:1.46,.86,2)
   windowAt(false,-1,compact?2.75:3.22,1.89,.71,.46,1)
-  box(charcoal,entry,1.09,5.049,1.09,2.18,.094)
+  for(const sign of [-1,1])box(charcoal,entry+sign*.507,1.05,5.049,.074,2.10,.094)
+  box(charcoal,entry,2.14,5.049,1.09,.08,.094)
+  batch('Кедровый фасад и окна',shell)
+  box(charcoal,entry,1.05,5.073,.94,2.1,.039)
   for(let i=0;i<8;i++)box(trim,entry-.42+i*.12,1.054,5.104,.115,2.108,.033)
   box(pine,entry,1.47,5.13,.69,1.01,.024)
   box(blue,entry,1.47,5.151,.606,.93,.02)
   box(brass,entry+.35,.92,5.162,.038,.39,.066)
+  batch('Входная дверь бани',shell)
+  pivotDoor(shell.children.at(-1),1024,entry-.47,5.11,-Math.PI/2,garden?-.98:0)
+  threshold(root,1024,entry,5,'Вход в баню')
   wallLamp(shell,entry-(garden?1.69:.676),floor+1.50,5.085)
-  batch('Кедровый фасад и окна',shell)
   const slope=.38, angle=Math.atan(slope), run=2.78, span=run/Math.cos(angle)
   const ridge=ceiling+2.5*slope
   for(const x of [.055,length-.055]){

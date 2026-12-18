@@ -1,20 +1,21 @@
+import {hinge,threshold} from './yard-doors.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Домик Лайт 3 м. Local X follows the ridge. Dimensions include the timber base.
-export function greenhouse({width,length,height,wall,beds}) {
+export function greenhouse({width,length,height,wall,beds},index=0) {
   const g=new T.Group()
   const a=length/2,b=width/2,t=.025
-  const frames=[],sheets=[],base=[],hardware=[]
+  const frames=[],sheets=[],base=[]
   function bar(x,y,z,l,h,w,set=frames,angle=0){
     set.push(new T.BoxGeometry(l,h,w).rotateX(angle).translate(x,y,z))
   }
-  function finish(parts,color,opts={}){
+  function finish(parts,color,opts={},parent=g){
     const material=new T.MeshStandardMaterial({color,...opts})
     const mesh=new T.Mesh(mergeGeometries(parts),material)
     mesh.castShadow=!material.transparent
     mesh.receiveShadow=true
-    g.add(mesh)
+    parent.add(mesh)
   }
   const slope=Math.atan2(height-wall,b)
   const span=Math.hypot(height-wall,b)
@@ -33,18 +34,27 @@ export function greenhouse({width,length,height,wall,beds}) {
     // Door, opening sash, latch and gable at each end.
     const x=s*(a-t/2)
     bar(s*(a-.05),.075,0,.10,.15,width-.2,base)
+    const id=8<<(index*2+(s<0?1:0))
+    threshold(g,id,s*a,0,'Теплица '+(index+1))
+    const leaf=hinge(g,id,s*(a+.012),s*.44,-1)
+    const rails=[],hardware=[]
     bar(x,.17,0,t,t,width)
     for(const side of [-1,1]){
       const post=height-.465*Math.tan(slope)
       bar(x,(post+.15)/2,side*.465,t,post-.15,t)
-      bar(x,1.11,side*.425,t,1.86,t)
+      bar(0,1.11,side*.425-s*.44,t,1.86,t,rails)
       bar(x,.93,side*(b+.47)/2,t,t,b-.47)
     }
-    for(const y of [.19,.76,1.44,2.035,2.08])bar(x,y,0,t,t,.92)
-    bar(s*(a+.018),1.12,-.33*s,.045,.03,.17,hardware)
-    for(const y of [.42,1.29,1.84])bar(s*a,y,.44*s,.026,.067,.042,hardware)
+    bar(x,2.08,0,t,t,.92)
+    for(const y of [.19,.76,1.44,2.035])bar(0,y,-.44*s,t,t,.875,rails)
+    bar(s*.02,1.12,-.77*s,.045,.03,.17,hardware)
+    for(const y of [.42,1.29,1.84])bar(0,y,0,.026,.067,.042,hardware)
+    finish(rails,0x7e8e91,{},leaf)
+    finish(hardware,0x344343,{},leaf)
+    finish([new T.BoxGeometry(.005,1.86,.86).translate(0,1.11,-.44*s)],0xc2dcdc,{transparent:true,opacity:.46,depthWrite:false},leaf)
     const shape=new T.Shape()
-    shape.moveTo(-b,.15);shape.lineTo(b,.15);shape.lineTo(b,wall)
+    shape.moveTo(-b,.15);shape.lineTo(-.45,.15);shape.lineTo(-.45,2.06)
+    shape.lineTo(.45,2.06);shape.lineTo(.45,.15);shape.lineTo(b,.15);shape.lineTo(b,wall)
     shape.lineTo(0,height);shape.lineTo(-b,wall);shape.closePath()
     const end=new T.ShapeGeometry(shape).rotateY(Math.PI/2).translate(s*a,0,0)
     const panel=new T.Mesh(end,new T.MeshStandardMaterial({color:0xc2dcdc,transparent:true,opacity:.46,side:T.DoubleSide,depthWrite:false}))
@@ -72,7 +82,6 @@ export function greenhouse({width,length,height,wall,beds}) {
   finish(path,0x947959)
   finish(base,0x929594,{roughness:.98,metalness:0})
   finish(frames,0x7e8e91,{metalness:.25,roughness:.5})
-  finish(hardware,0x344343)
   finish(sheets,0xc3dede,{opacity:.36,transparent:true,depthWrite:false,roughness:.42})
   return g
 }

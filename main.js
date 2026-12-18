@@ -120,6 +120,7 @@ function changeBath(id){
     disposeGroup(old);
     site.add(unit);
     choice=id;
+    setYardDoors(site,yardMask);
     updateGarden();
     showBath();
     lighting();
@@ -255,7 +256,14 @@ $('bbqVisible').onchange=()=>{
 };
 let yardMask=0;
 $('walkPlace').addEventListener('change',()=>{
-  if(['shed6','shed5','toilet'].includes($('walkPlace').value) && !$('assumptions').checked){
+  const place=$('walkPlace').value;
+  if(place==='bath'&&!$('bathVisible').checked){
+    $('bathVisible').checked=true;showBath();refresh();
+  }
+  if(['art','workshop'].includes(place)&&!$('studioVisible').checked){
+    $('studioVisible').checked=true;showStudio();refresh();
+  }
+  if(['shed6','shed5','toilet','green1','green2'].includes($('walkPlace').value) && !$('assumptions').checked){
     $('assumptions').checked=site.getObjectByName('assumptions').visible=true;
     refresh();
   }
@@ -278,7 +286,7 @@ function render(){
     const item=nearbyDoor(site,camera.position);
     $('yardAction').hidden=!item;
     if(item){
-      const action=(yardMask&item.id?'Закрыть':'Открыть')+(item.id===2?' створки':' дверь');
+      const action=(yardMask&item.id?'Закрыть':'Открыть')+([2,128].includes(item.id)?' створки':' дверь')+(item.title?' · '+item.title:'');
       if($('yardAction').textContent!==action)$('yardAction').textContent=action;
     }
   }
@@ -660,6 +668,7 @@ function changeStudio(next){
   disposeGroup(old);
   site.add(studio);
   layout=next;
+  setYardDoors(site,yardMask);
   updateGarden();
   showBBQ();
   showStudio();

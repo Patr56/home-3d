@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bathLayouts} from './bath-layouts.js'
 import {settings as s} from './settings.js'
 import {houseDefaults as house} from './house.js'
 import {layoutSpec,defaultLayout} from './workshop.js'
@@ -13,6 +14,8 @@ export const starts={
   terrace:[s.houseX+6.48,lane,1,0],
   home:[s.houseX+.2,s.houseZ+4.4,1,0],
   garden:[7.35,19.65,-.32,1],
+  green1:[7.05,s.greenhouses.startZ+s.greenhouses.width/2,-1,0],
+  green2:[7.05,s.greenhouses.startZ+s.greenhouses.width*1.5+s.greenhouses.gap,-1,0],
   workshop:[20.22,22.94,0,1],
   bath:[22.97,7.36,1,-.28],
   shed6:[25.55,26.787,1,0],
@@ -38,6 +41,18 @@ export function obstacles(site){
   }
   // The toilet seat is below all three horizontal slices.
   if(site.getObjectByName('assumptions').visible){
+    // Leave the two aisles and the spaces at both ends of each island free.
+    const gh=s.greenhouses,bed=gh.beds
+    for(const id of [1,2]){
+      const {x,z}=site.getObjectByName('Теплица '+id).position
+      const a=gh.length/2-.10,b=gh.width/2-.10
+      for(const sign of [-1,1]){
+        segment(x-a,z+sign*(b-bed.side),x+a,z+sign*(b-bed.side))
+        segment(x-a+bed.endGap,z+sign*bed.middle/2,x+a-bed.endGap,z+sign*bed.middle/2)
+        const edge=x+sign*(a-bed.endGap)
+        segment(edge,z-bed.middle/2,edge,z+bed.middle/2)
+      }
+    }
     const {x,z}=site.getObjectByName('Уличный туалет').position
     segment(x-.1,z-s.toilet.width/2,x-.1,z+s.toilet.width/2)
   }
@@ -92,6 +107,7 @@ export function ground(x,z,site,layout=defaultLayout){
   const sauna=site.getObjectByName('Баня')
   if(sauna.visible){
     const a=z-sauna.position.z,b=sauna.position.x-x
+    if(a>=0 && a<=bathLayouts[sauna.userData.layout].length && b>=0 && b<=5.04)return .30
     const end=sauna.userData.deckEnd
     if(a>=-2.2 && a<=end && b>=5.04 && b<=5.88 || a>=-2.2 && a<0 && b>=2.55 && b<5.04)return .30
     if(a>end && a<=end+.72 && b>=5.04 && b<=5.88)return a<end+.36?.30:.15
@@ -139,10 +155,20 @@ export function walking({site,layout,camera,canvas,saved,render,save,exit}){
     timer=setTimeout(save,140)
   }
   function place(id){
-    const [x,z,dx,dz]=starts[id]
+    let [x,z,dx,dz]=starts[id]||starts.gate
+    const building=site.getObjectByName(id==='bath'?'Баня':'Мастерская')
+    const entryId={bath:1024,art:256,workshop:128}[id]
+    if(entryId && building.visible){
+      const entry=building.userData.entries.find(e=>e.id===entryId)
+      const door=building.localToWorld(new T.Vector3(entry.x,0,entry.z))
+      const end=id==='workshop'&&!layoutSpec(layout).along
+      dx=id==='bath'?1:end?1:0
+      dz=dx?0:1
+      x=door.x-dx*1.42;z=door.z-dz*1.42
+    }
     p.set(x,eye+ground(x,z,site,layout),z)
     yaw=Math.atan2(dx,-dz)
-    pitch=['toilet','shed6','shed5'].includes(id)?-.37:-.07
+    pitch=['toilet','shed6','shed5','green1','green2','bath','art','workshop'].includes(id)?-.37:-.07
     places.value=''
     draw()
   }

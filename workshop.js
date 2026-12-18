@@ -1,3 +1,4 @@
+import {pivotDoor,threshold} from './yard-doors.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {houseDefaults} from './house.js'
@@ -131,10 +132,14 @@ export function workshop({pitch},layout=defaultLayout){
   }
   box(0xc3a17e,divider,floor+(doorHeight+ceiling)/2,middle,.10,ceiling-doorHeight,opening)
   box(wood,divider,floor+doorHeight,middle,.125,.076,opening+.14)
+  group('Верх перегородки',shell)
   box(0xa6724f,divider,floor+doorHeight/2,middle,.046,doorHeight-.025,opening-.018)
   box(steel,divider,floor+1,middle+.33,.185,.045,.045)
+  group('Дверь между комнатами',shell)
+  pivotDoor(shell.children.at(-1),512,divider,hinge,-swing*Math.PI/2)
+  threshold(root,512,divider,middle,'Мастерская')
   box(0xdac6a9,room/2,eave-.035,width/2,room-.12,.06,width-.12)
-  group('Дверь между комнатами и верх перегородки',shell)
+  group('Потолок',shell)
   const course=.132
   for(const near of [false,true]){
     const z=near?width:0, x=near?room:0, dir=near?1:-1
@@ -227,20 +232,25 @@ export function workshop({pitch},layout=defaultLayout){
   for(const y of [.22,.52])detail(false,honey,art,floor+y,.11,.68,.26,.025)
   detail(false,steel,art+(along?.31:-.31),floor+1,.15,.13,.04,.06)
   group('Вход в художественную',shell)
+  pivotDoor(shell.children.at(-1),256,art+(along?-.45:.45),width+.07,(along?-1:1)*Math.PI/2)
+  threshold(root,256,art,width,'Художественная')
   wallLamp(shell,art,2.59,width+.052)
   const door=along?entry:endDoor
   function doorPart(c,u,y,out,w,h,d){
     detail(!along,c,door+u,floor+y,out,w,h,d)
   }
-  doorPart(trim,0,1.06,.046,1.65,2.12,.10)
+  threshold(root,128,along?door:room,along?width:door,'Столярная')
   for(const sign of [-1,1]){
+    doorPart(trim,sign*.414,1.06,.046,.82,2.12,.10)
     for(let i=0;i<6;i++)doorPart(0x986646,sign*(.073+i*.125),1.04,.105,.119,1.99,.028)
     doorPart(trim,sign*.383,1.63,.127,.65,.60,.036)
     doorPart(0x395561,sign*.383,1.63,.151,.55,.49,.022)
     for(const y of [.23,1.18,1.98])doorPart(steel,sign*.673,y,.136,.18,.042,.032)
     doorPart(0xc9c3b4,sign*.083,1.02,.16,.025,.225,.045)
+    group('Створка столярной '+sign,shell)
+    const jamb=door+sign*.825
+    pivotDoor(shell.children.at(-1),128,along?jamb:room+.09,along?width+.09:jamb,(along?sign:-sign)*Math.PI/2)
   }
-  group('Окна и двойная дверь',shell)
   if(along)wallLamp(shell,door,2.62,width+.052)
   else wallLamp(shell,room+.052,2.62,door,false,Math.PI/2)
 

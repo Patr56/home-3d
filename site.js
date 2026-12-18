@@ -325,7 +325,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  measurement(guideX,mid-half,guideX,previousEdge)
  const gh=s.greenhouses
  for(let i=0;i<2;i++){
-  const unit=greenhouse(gh)
+  const unit=greenhouse(gh,i)
   unit.name='Теплица '+(i+1)
   unit.position.set(gh.setback+gh.length/2,0,gh.startZ+gh.width/2+i*(gh.width+gh.gap))
   optional.add(unit)

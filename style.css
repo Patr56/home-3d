@@ -184,3 +184,5 @@ body:not(.evening) .brand{background:#f8faf4ed;padding-right:12px;border-radius:
 #netKey span{border-bottom:3px solid #1684d1}
 #netKey span:nth-child(2){border-color:#d47d10}
 #netKey span:last-child{border-color:#9b467e}
+#walkViews{margin:6px 0;gap:4px}
+#walkViews button{padding:0 6px;font-size:12px}

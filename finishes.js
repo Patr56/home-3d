@@ -40,7 +40,7 @@ export function finishes(root,enabled){
   root.traverse(obj=>{
     if(!obj.isMesh||!obj.material.isMeshStandardMaterial)return
     const c=obj.material.color.getHex()
-    const kind=c===0x91aa69?'grass':obj.name==='Мощение'?'stone':timber.has(c)?'wood':null
+    const kind=c===0x91aa69?'grass':['Мощение','Плитняк'].includes(obj.name)?'stone':timber.has(c)?'wood':null
     if(!kind)return
     const {position:p,normal:n}=obj.geometry.attributes
     if(!obj.geometry.userData.projected){

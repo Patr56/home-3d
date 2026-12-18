@@ -1,5 +1,5 @@
 // Keep old camera links readable. The optional pitch is in degrees.
-const modes = ['overview','house','houseInside','parking','housePlan','terrace','table','plan','carport','workshop','interior','bath','bathInside','bathPlan','bbq','bbqPlan']
+const modes = ['overview','house','houseInside','parking','walkPlan','housePlan','terrace','table','plan','carport','workshop','interior','bath','bathInside','bathPlan','bbq','bbqPlan']
 const key = 'home-3d-camera-v1'
 
 export function encodeView(mode, camera, target, layers, pitch, shop, hideBath=false, choice='original', bbq='off',doorOpen=true,closedRooms=[]) {
@@ -23,7 +23,7 @@ export function readView() {
   if (!Number.isInteger(layers) || layers<0 || layers>47) return
   const distance = Math.hypot(x-tx,y-ty,z-tz)
   if (distance<.99999 || distance>2000) return
-  if (['plan','bathPlan','bbqPlan','parking','housePlan'].includes(mode) ? zoom<.42 || zoom>16 || x!==tx || z!==tz || y<=ty : zoom!==1) return
+  if (['plan','bathPlan','bbqPlan','parking','walkPlan','housePlan'].includes(mode) ? zoom<.42 || zoom>16 || x!==tx || z!==tz || y<=ty : zoom!==1) return
   return {hidePlants:params.get('plants')==='off',plain:params.get('textures')==='off',hidePaths:params.get('paths')==='off',nets:params.get('nets')==='on',hideTub:params.get('tub')==='off',table:params.get('table')==='side',parking:params.get("park"),mode, position:[x,y,z], target:[tx,ty,tz], zoom, layers, pitch, shop, hideBath:params.get('bath')==='off',choice:params.get('layout'),bbq:params.get('bbq'),doorOpen:params.get('door')!=='closed',closedRooms:(params.get('closed')||'').split(',').filter(Boolean).map(Number)}
 }
 

@@ -196,6 +196,7 @@ function updateGarden(){
 function showGarden(){
   const yard=site.getObjectByName('Проект двора');
   const on=$('paths').checked;
+  site.getObjectByName('Плитняк').visible=on;
   yard.getObjectByName('К мастерской').visible=on && $('studioVisible').checked;
   yard.getObjectByName('К бане').visible=on && $('bathVisible').checked && $('assumptions').checked;
   yard.getObjectByName('К барбекю').visible=on && $('bbqVisible').checked && layout!=='4x8-end';
@@ -320,7 +321,7 @@ function view(mode,saved){
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w,h);
   controls?.dispose();
-  camera= mode==='parking'||mode==='plan'||floorPlan||bbqPlan||housePlan ? plan : perspective;
+  camera= mode==='parking'||mode==='walkPlan'||mode==='plan'||floorPlan||bbqPlan||housePlan ? plan : perspective;
   controls=new OrbitControls(camera,renderer.domElement);
   controls.minDistance=1;
   controls.maxDistance=Math.max(160,105*h/w);
@@ -336,7 +337,7 @@ function view(mode,saved){
   if(camera===plan){
     const margin=housePlan && !narrow && w>1130?210:0;
     const inset=margin?85:h<540?86:160;
-    const scale=mode==='parking'?Math.min((w-(narrow?16:345))/10.8,Math.max(h*.31,h-(narrow?485:175))/8.35):housePlan?Math.min((w-margin-(narrow?26:92))/(landscape?14.9:12.9),Math.max(h*.42,h-inset-(h<540?65:105))/(landscape?12.4:15)):
+    const scale=mode==='walkPlan'?Math.min(w/10.8,Math.max(h*.58,h-178)/13.6):mode==='parking'?Math.min((w-(narrow?16:345))/10.8,Math.max(h*.31,h-(narrow?485:175))/8.35):housePlan?Math.min((w-margin-(narrow?26:92))/(landscape?14.9:12.9),Math.max(h*.42,h-inset-(h<540?65:105))/(landscape?12.4:15)):
       bbqPlan?Math.min((w-(narrow?15:180))/19.5,Math.max(h*.4,h-(narrow?195:165))/14):floorPlan?Math.min(available/9.85,Math.max(h*.36,h-(narrow?440:246))/6.22):
       Math.min(w*usableWidth/35,h*usableHeight/37);
     if(mode==='parking'){
@@ -452,7 +453,7 @@ function view(mode,saved){
   });
   controls.addEventListener('end',saveCamera);
   saveCamera();
-  const current=mode==='parking'?'carport':houseModes.includes(mode)?'house':bbqModes.includes(mode)?'bbq':bathModes.includes(mode)?'bath':mode==='interior'?'workshop':mode==='table'?'terrace':mode;
+  const current=mode==='walkPlan'?'plan':mode==='parking'?'carport':houseModes.includes(mode)?'house':bbqModes.includes(mode)?'bbq':bathModes.includes(mode)?'bath':mode==='interior'?'workshop':mode==='table'?'terrace':mode;
   document.querySelectorAll('[data-view]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===current));
   $('guide').textContent=camera===plan?'Тяните мышью для сдвига · Колесо для масштаба':'Тяните мышью для поворота · Правая кнопка для сдвига · Колесо для масштаба';
   render();
@@ -465,9 +466,12 @@ for(const id of ['dimensions','assumptions']){
 }
 function showCarport(){
   const canopy=site.getObjectByName('Навес');
+  const cut=['parking','walkPlan'].includes(active);
+  if(canopy.userData.cut!==cut)renderer.shadowMap.needsUpdate=true;
+  canopy.userData.cut=cut;
   canopy.visible=$('carport').value!=='off';
   if(!canopy.visible)showPitch(false);
-  for(const part of canopy.children)part.visible=active==='parking'?part.name==='Стойки и продольные балки':part.name!=='Кровля навеса'||$('carport').value==='full';
+  for(const part of canopy.children)part.visible=cut?part.name==='Стойки и продольные балки':part.name!=='Кровля навеса'||$('carport').value==='full';
 }
 function parkingTab(on){
   $('parkControls').hidden=$('exitPark').hidden=!on;
@@ -676,6 +680,18 @@ function lighting(){
   });
 }
 $('evening').onchange=()=>{lighting();refresh()};
+for(const button of document.querySelectorAll('[data-walk]')){
+  button.onclick=()=>{
+    const [x,z]=button.dataset.walk==='sheds'?[24.75,22.17]:[4.9,25.02];
+    $('paths').checked=$('assumptions').checked=site.getObjectByName('assumptions').visible=true;
+    $('dimensions').checked=$('services').checked=false;
+    showPitch(false);
+    $('shopPanel').hidden=$('bathPanel').hidden=true;
+    toggle(false);
+    renderer.shadowMap.needsUpdate=true;
+    view('walkPlan',{position:[x,60,z],target:[x,0,z],zoom:1});
+  };
+}
 const photoViews={
   porch:[[17.62,2.12,12.85],[27,-.55,14.18]],
   ramp:[[26.85,1.58,12.888],[27,1.4,18.888]],

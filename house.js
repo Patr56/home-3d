@@ -157,7 +157,6 @@ export function buildHouse(options = {}) {
         const h = top - slope*Math.abs(z-center) - .075
         box(trim,end-.075,(h+floor)/2,z,.15,h-floor,.15)
       }
-      box(trim,end-.075,top-.59,center,.14,.12,1.25)
       wallLamp(shell,4.105,top-1.08,center,true)
       for(const z of [center-half,center+half]){
         box(trim,(4+end)/2,(eave+floor)/2,z,.06,eave-floor,.06)

@@ -64,3 +64,15 @@ test('Пять планок перил совпадают с боковым эк
     for(const z of [doorZ-.49,doorZ,doorZ+.49])assert(!hit(7.14,y,z,-1,0))
   }
 })
+
+test('Между центральными стойками под коньком нет перекладины',()=>{
+  const house=buildHouse()
+  house.updateMatrixWorld(true)
+  const top=floor+houseDefaults.eaveHeight+2.5*Math.tan(houseDefaults.pitch*Math.PI/180)
+  function hit(z){
+    const ray=new Raycaster(new Vector3(7.25,top-.59,z),new Vector3(-1,0,0),0,.55)
+    return ray.intersectObject(house,true).length>0
+  }
+  assert.ok(hit(2.875) && hit(4.125))
+  for(const z of [3.05,3.5,3.95])assert.ok(!hit(z))
+})

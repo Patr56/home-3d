@@ -6,7 +6,8 @@ import {bathLayouts,defaultBath} from './bath-layouts.js'
 
 export function bath(layout=defaultBath){
   const {rooms,walls,length,entry}=bathLayouts[layout]
-  const family=layout==='family', guests=layout==='guests', compact=layout==='compact'
+  const garden=layout==='garden', dining=garden||layout==='guests'
+  const family=garden||layout==='family', guests=layout==='guests', compact=layout==='compact'
   const half=length/2
   const root=new T.Group()
   root.userData.layout=layout
@@ -165,8 +166,11 @@ export function bath(layout=defaultBath){
     }
     pane(charcoal,0,-h/2-.075,.095,w+.20,.043,.19)
   }
-  windowAt(false,1,(rooms[4][1]+length-.15)/2,1.43,compact?1.77:2.18,1.39,3)
-  windowAt(false,1,guests?1.14:entry-1.42,guests?1.94:1.72,.94,guests?.40:.74,2)
+  if(garden){
+    windowAt(false,1,5.37,1.24,2.62,1.96,3)
+    box(steel,entry-.50,2.149,5.102,2.06,.051,.056)
+  }else windowAt(false,1,(rooms[4][1]+length-.15)/2,1.43,compact?1.77:2.18,1.39,3)
+  if(!garden)windowAt(false,1,guests?1.14:entry-1.42,guests?1.94:1.72,.94,guests?.40:.74,2)
   windowAt(true,-1,1.62,1.87,.86,.46,1)
   windowAt(true,-1,3.81,1.84,.62,.48,1)
   windowAt(true,1,2.03,1.52,1.51,1.12,2)
@@ -177,7 +181,7 @@ export function bath(layout=defaultBath){
   box(pine,entry,1.47,5.13,.69,1.01,.024)
   box(blue,entry,1.47,5.151,.606,.93,.02)
   box(brass,entry+.35,.92,5.162,.038,.39,.066)
-  wallLamp(shell,entry-.676,floor+1.50,5.085)
+  wallLamp(shell,entry-(garden?1.69:.676),floor+1.50,5.085)
   batch('Кедровый фасад и окна',shell)
   const slope=.38, angle=Math.atan(slope), run=2.78, span=run/Math.cos(angle)
   const ridge=ceiling+2.5*slope
@@ -218,6 +222,19 @@ export function bath(layout=defaultBath){
     for(const z of [1.37,b-.17])box(oak,.46,.21,z,.49,.42,.06)
   }
   const fireX=compact?1.60:1.07, fireZ=compact?.58:b-.38
+  // Illustrated appliances only. No flue sizing or penetration detail.
+  disk(charcoal,fireX,2.42,fireZ,.094,3.36)
+  disk(steel,fireX,ridge+.60,fireZ,.14,.12)
+  disk(charcoal,fireX,ridge+.70,fireZ,.18,.045)
+  disk(steel,fireX,ridge-.38*Math.abs(2.5-fireZ)+.13,fireZ,.21,.16)
+  batch('Дымоход',shell)
+  box(slate,fireX,.012,fireZ,.67,.024,.68)
+  box(steel,fireX,.38,fireZ,.56,.52,.57)
+  const face=compact?1:-1
+  box(charcoal,fireX,.395,fireZ+face*.295,.39,.39,.034)
+  box(rust,fireX,.395,fireZ+face*.315,.29,.26,.012)
+  for(const x of [-.1,0,.1])box(0xf4b360,fireX+x,.36,fireZ+face*.324,.053,.16-Math.abs(x)*.7,.008)
+  batch('Экран и топка')
   soft(steel,fireX,.36,fireZ,.54,.72,.56)
   box(charcoal,fireX,.725,fireZ,.49,.02,.51)
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
@@ -241,13 +258,26 @@ export function bath(layout=defaultBath){
   box(steel,a+.14,.96,showerZ,.083,.061,.32)
   box(slate,a+.34,.75,edge,.62,.036,.046)
   for(const x of [a+.05,a+.64])box(steel,x,.39,edge,.033,.69,.033)
-  if(!compact){
+  if(!compact && !garden){
     const stool=family?right-.23:a+.23, z=guests?3.02:2.06
     box(timber,stool,.44,z,.39,.076,.75)
     for(const dz of [-.30,.30])box(oak,stool,.20,z+dz,.30,.40,.06)
     soft(linen,stool,.53,z,.34,.105,.42)
   }
   batch('Душевая')
+  const heaterZ=guests?4.59:.41
+  disk(linen,right-.26,1.76,heaterZ,.205,.74)
+  disk(steel,right-.26,1.405,heaterZ,.208,.046)
+  for(const dir of [-1,1]){
+    disk(dir<0?blue:rust,right-.26+dir*.083,.99,heaterZ,.015,.83)
+    disk(brass,right-.26+dir*.083,1.25,heaterZ,.033,.068)
+  }
+  batch('Бойлер и подводки')
+  for(const u of [r-.28,a+.25]){
+    box(steel,u,2.19,.166,.32,.19,.03)
+    for(let i=0;i<4;i++)box(pale,u,2.14+i*.036,.191,.28,.013,.024)
+  }
+  batch('Вентиляционные решётки',shell)
   const [,wl,wt,wr]=rooms[2]
   const bowl=(wl+wr)/2
   const wcBack=wt-(family?.03:0)
@@ -305,22 +335,22 @@ export function bath(layout=defaultBath){
   box(steel,sink,1.248,.36,.046,.039,.24)
   box(charcoal,endWall-.44,.94,.49,.63,.024,.50)
   for(const x of [endWall-.59,endWall-.29])disk(steel,x,.954,.49,.122,.009)
-  const diningX=endWall-(guests?.90:.58)
-  if(guests){
+  const diningX=endWall-(dining?.90:.58)
+  if(dining){
     soft(sage,6.54,.25,2.42,.51,.46,1.44)
     soft(sage,6.74,.65,2.42,.14,.67,1.44)
     soft(pine,diningX,.73,2.42,.76,.071,1.34)
   }else disk(0xb88754,diningX,.73,2.42,.42,.071)
   disk(oak,diningX,.37,2.42,.066,.74)
   for(const s of [-1,1]){
-    const z=2.42+s*(guests?.34:.57), x=diningX-(guests?.61:0)
+    const z=2.42+s*(dining?.34:.57), x=diningX-(dining?.61:0)
     for(const dx of [-.17,.17])for(const dz of [-.155,.155])box(oak,x+dx,.215,z+dz,.04,.43,.042)
     soft(sage,x,.455,z,.47,.088,.43)
-    if(guests)soft(oak,x-.22,.71,z,.059,.54,.428)
+    if(dining)soft(oak,x-.22,.71,z,.059,.54,.428)
     else soft(oak,x,.71,z+s*.20,.47,.54,.059)
-    for(const k of guests?[-1,1]:[0]){
-      disk(linen,diningX+k*.195,.777,2.42+s*(guests?.34:.226),.132,.022)
-      disk(aqua,diningX+(guests?k*.15:-.205),.82,2.42+s*(guests?.115:.16),.059,.11)
+    for(const k of dining?[-1,1]:[0]){
+      disk(linen,diningX+k*.195,.777,2.42+s*(dining?.34:.226),.132,.022)
+      disk(aqua,diningX+(dining?k*.15:-.205),.82,2.42+s*(dining?.115:.16),.059,.11)
     }
   }
   const sofaWidth=compact?1.52:family?1.79:1.96, sofa=endWall-.05-sofaWidth/2

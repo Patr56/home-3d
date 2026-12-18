@@ -1,3 +1,4 @@
+import {plunge} from './plunge.js'
 import {addParking} from './parking.js'
 import {barbecue} from './bbq.js'
 import {bath} from './bath.js'
@@ -236,7 +237,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  }
  root.add(barbecue())
  const sauna=placedBath(choice)
- root.add(sauna)
+ root.add(sauna,plunge(west))
  label('Баня',sauna.position.x-2.5,s.bath.northGap+3.5,4)
  if(typeof document!=='undefined')dims.children.at(-1).userData.bath=true
  let previousEdge=d

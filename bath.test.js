@@ -8,6 +8,11 @@ import {bathLayouts} from './bath-layouts.js'
 
 // Axis-aligned standing areas in the open cutaway, in local metres.
 const routes={
+  garden:[
+    ['Поперёк предбанника',1.50,3.72,3.56,4.26],
+    ['Парная из душевой',1.45,3.48,1.84,2.56],['Душевая',2.80,3.50,1.52,3.65],
+    ['Туалет',.38,1.65,3.69,4.37],['Гостиная',3.14,4.54,3.34,4.09]
+  ],
   original:[
     ['Поперёк предбанника',1.50,3.88,3.43,4.14],
     ['Парная',1.48,2.19,1.42,3.55],['Душевая',2.90,3.61,1.52,3.55],
@@ -79,3 +84,12 @@ for(const [id,{length,rooms,entry}] of Object.entries(bathLayouts)){
     }
   })
 }
+
+test('Настил купели находится со стороны сада и вне дорожки к соседям',()=>{
+  const site=buildSite()
+  site.updateMatrixWorld()
+  const tub=new Box3().setFromObject(site.getObjectByName('Купель'),true)
+  const [offset,width]=settings.neighbour
+  assert.ok(Math.abs(tub.max.x-(offset+(width-settings.pathWidth)/2))<.001)
+  assert.ok(tub.min.x>settings.houseX+5.7+settings.apron)
+})

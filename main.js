@@ -143,6 +143,7 @@ function changeBath(id){
 function showBath(){
   const unit=site.getObjectByName('Баня');
   unit.visible=$('bathVisible').checked;
+  site.getObjectByName('Купель').visible=unit.visible && $('tubVisible').checked;
   unit.getObjectByName('Верх бани').visible=!['bathInside','bathPlan'].includes(active);
   $('bathLabels').hidden=!unit.visible||active!=='bathPlan';
   for(const btn of document.querySelectorAll('[data-bath]'))
@@ -568,6 +569,18 @@ function bathView(mode){
   $('bathPanel').hidden=false;
   view(mode);
 }
+$('tubVisible').onchange=()=>{
+  showBath();
+  refresh();
+};
+$('tubView').onclick=()=>{
+  $('tubVisible').checked=true;
+  bathView('bath');
+  const tub=site.getObjectByName('Купель').position;
+  controls.target.copy(tub).add(vector(1.34,.88,.14));
+  camera.position.copy(controls.target).addScaledVector(vector(-.44,.68,1),Math.max(6,7*innerHeight/innerWidth));
+  controls.update();refresh();
+};
 $('closeBath').onclick=()=>{$('bathPanel').hidden=true};
 $('bathVisible').onchange=()=>{
   if(!$('bathVisible').checked && bathModes.includes(active))view('overview');
@@ -715,7 +728,7 @@ let saveTimer, toastTimer;
 function saveCamera(){
   clearTimeout(saveTimer);
   const flags=layerIds.reduce((bits,id,i)=>bits|($(id).checked<<i),canopyModes.indexOf($('carport').value)<<4);
-  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
+  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
 }
 function restoreCamera(){
   clearTimeout(saveTimer);
@@ -729,6 +742,7 @@ function restoreCamera(){
   changeStudio(Object.hasOwn(sizes,size) && ['front','end'].includes(side)?size+'-'+side:defaultLayout);
   $('shopPanel').hidden=!$('studioVisible').checked || !['workshop','interior'].includes(saved?.mode);
   $('bbqVisible').checked=['open','full'].includes(saved?.bbq)||bbqModes.includes(saved?.mode);
+  $('tubVisible').checked=!saved?.hideTub;
   $('bathVisible').checked=!saved?.hideBath;
   changeBath(Object.hasOwn(bathLayouts,saved?.choice)?saved.choice:defaultBath);
   $('bathPanel').hidden=saved?.hideBath||!bathModes.includes(saved?.mode);

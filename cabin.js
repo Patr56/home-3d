@@ -37,7 +37,7 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
   box(pale,0,floor+wallHeight/2,-b+.051,length-.04,wallHeight,.07)
   for(const side of [-1,1])box(pale,side*(a-.051),floor+wallHeight/2,0,.07,wallHeight,width-.065)
   const frontHeight=wallHeight+rise
-  for(const [l,r] of [[-a,left],[right,a]])box(pale,(l+r)/2,floor+frontHeight/2,b-.051,r-l,frontHeight,.07)
+  for(const [l,r] of [[-a+.024,left-.012],[right+.012,a-.024]])box(pale,(l+r)/2,floor+frontHeight/2,b-.051,r-l,frontHeight,.07)
   box(pale,doorX,floor+(frontHeight+doorH)/2,b-.051,doorW,frontHeight-doorH,.07)
   for(const x of [left-.027,right+.027])box(trim,x,floor+doorH/2,b-.02,.054,doorH,.15)
   box(trim,doorX,floor+doorH+.024,b-.02,doorW+.108,.048,.15)
@@ -72,7 +72,7 @@ export function cabin({length,width,wallHeight,rise,doorX,windows,ramp,endLamp})
     for(let i=0;i<rows;i++){
       const h=Math.min(course,height-i*course)
       if(h<=.004)continue
-      for(const [l,r] of s>0?[[-a+.0125,left],[right,a-.0125]]:[[-a+.0125,a-.0125]])
+      for(const [l,r] of s>0?[[-a+.0125,left-.008],[right+.008,a-.0125]]:[[-a+.0125,a-.0125]])
         box(siding,(l+r)/2,floor+i*course+h/2,s*(b-.009),r-l,h-.004,.018)
       const bottom=Math.max(doorH,i*course),top=i*course+h
       if(s>0 && top-bottom>.004)box(siding,doorX,floor+(bottom+top)/2,b-.009,doorW,top-bottom-.004,.018)

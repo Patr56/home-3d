@@ -184,7 +184,7 @@ export function bath(layout=defaultBath){
       pane(blue,x,0,.114,w/n-.065,h-.085,.012)
       pane(0x516f7a,x,h*.26,.123,w/n-.065,h*.40,.009)
     }
-    pane(charcoal,0,-h/2-.075,.095,w+.20,.043,.19)
+    pane(charcoal,0,-h/2-.075,.103,w+.20,.043,.19)
   }
   if(garden){
     windowAt(false,1,5.37,1.24,2.62,1.96,3)
@@ -216,7 +216,7 @@ export function bath(layout=defaultBath){
     part(oak,new T.ExtrudeGeometry(shape,{depth:.11,bevelEnabled:false}).rotateY(-Math.PI/2),x+.055,0,0)
     for(let i=1;i<36;i++){
       const z=5*i/36,h=slope*(2.5-Math.abs(2.5-z))
-      box(timber,x<1?-.012:length+.012,ceiling+h/2,z,.028,h,.135)
+      box(timber,x<1?-.012:length+.012,ceiling+h/2+.003,z,.028,h-.006,.135)
     }
   }
   for(const s of [-1,1]){

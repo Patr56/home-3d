@@ -76,7 +76,7 @@ export function buildHouse(options = {}) {
     box(trim,0,floor,z+side*.034,8,.055,.06)
     for(let z0=-6.93;z0<7;z0+=.245) {
       if(side>0 && ((z0>1&&z0<6)||(z0>-6.29&&z0<-3.29)))continue
-      box(zinc,side*4.012,(floor+eave)/2,z0,.035,eaveHeight,.025)
+      box(zinc,side*4.012,(floor+eave)/2,z0,.035,eaveHeight-.012,.025)
     }
   }
 
@@ -182,7 +182,7 @@ export function buildHouse(options = {}) {
         box(steel,4.85,(floor+eave)/2,center+sign*(half+.004),1.7,eaveHeight,.008)
       box(siding,end+.013,(floor+eave)/2,center,.026,eaveHeight,3)
       for(let y=floor+.135;y<top-.05;y+=.135)
-        box(timber,end+.031,y,center,.013,.012,3-2*Math.max(0,y-eave)/slope)
+        box(timber,end+.034,y,center,.013,.012,2.988-2*Math.max(0,y-eave)/slope)
     }
     if(!open)panel(siding,[end,eave,center-half],[end,top,center],[end,eave,center+half])
     box(trim,(4-half+end)/2,top+.033,center,end-4+half+.24,.09,.16)
@@ -206,7 +206,7 @@ export function buildHouse(options = {}) {
       box(trim,(end+4)/2,eave-.025,z,end-4+.18,.115,.1)
       if(!open) {
         box(trim,end,(floor+eave)/2,z,.11,eaveHeight,.11)
-        for(let x=4.13;x<end;x+=.245)box(zinc,x,(floor+eave)/2,z,.028,eaveHeight,.04)
+        for(let x=4.13;x<end;x+=.245)box(zinc,x,(floor+eave)/2,z,.028,eaveHeight-.012,.04)
       }
     }
   }

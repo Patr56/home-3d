@@ -70,8 +70,8 @@ export function workshop({pitch},layout=defaultLayout){
     box(i%3===0?0xad7954:honey,along?room/2:room+offset,floor-.02,along?width+offset:width/2,
         along?room:board,.04,along?board:width)
   }
-  box(wood,length/2,floor-.082,depth-.025,length,.109,.05)
-  for(const x of [.025,length-.025])box(wood,x,floor-.082,depth/2,.05,.109,depth-.10)
+  box(wood,length/2,floor-.0945,depth-.025,length,.109,.05)
+  for(const x of [.025,length-.025])box(wood,x,floor-.0945,depth/2,.05,.109,depth-.10)
   const art=along?split+.64:room-split-.64
   const entry=along?split/2:room+porch/2
   // In the shallow room the end doorway would otherwise face the vise.
@@ -147,8 +147,11 @@ export function workshop({pitch},layout=defaultLayout){
     if(near){
       for(const end of [false,true]){
         const top=end?eave:height(width)
-        spans(end,(a,b)=>detail(end,0xcbb293,(a+b)/2,(floor+top)/2,-.061,b-a,top-floor,.073))
-        detail(end,0xcbb293,(end?width:room)/2,(floor+2.12+top)/2,-.061,end?width:room,top-floor-2.12,.073)
+        spans(end,(a,b)=>{
+          const l=Math.max(a,.035),r=Math.min(b,(end?width:room)-.035)
+          detail(end,0xcbb293,(l+r)/2,(floor+top)/2,-.061,r-l,top-floor,.073)
+        })
+        detail(end,0xcbb293,(end?width:room)/2,(floor+2.12+top)/2,-.061,(end?width:room)-.07,top-floor-2.12,.073)
       }
     }else{
     box(0xcbb293,room/2,floor+h/2,z-dir*.061,room-.04,h,.073)

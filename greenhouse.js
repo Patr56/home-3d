@@ -23,8 +23,8 @@ export function greenhouse({width,length,height,wall,beds},index=0) {
   for(const s of [-1,1]){
     const z=s*(b-t/2)
     bar(0,.075,s*(b-.05),length,.15,.10,base)
-    bar(0,(wall+.15)/2,s*(b-.002),length,wall-.15,.004,sheets)
-    bar(0,(height+wall)/2,s*b/2,length,.004,span-.004,sheets,s*slope)
+    bar(0,(wall+.15)/2,s*(b+.004),length-.008,wall-.158,.004,sheets)
+    bar(0,(height+wall)/2,s*b/2,length-.008,.004,span-.004,sheets,s*slope)
     for(const y of [.165,.96,wall-.018])bar(0,y,z,length,t,t)
     for(const x of stations){
       bar(x,(wall+.15)/2,z,t,wall-.15,t)
@@ -56,7 +56,7 @@ export function greenhouse({width,length,height,wall,beds},index=0) {
     shape.moveTo(-b,.15);shape.lineTo(-.45,.15);shape.lineTo(-.45,2.06)
     shape.lineTo(.45,2.06);shape.lineTo(.45,.15);shape.lineTo(b,.15);shape.lineTo(b,wall)
     shape.lineTo(0,height);shape.lineTo(-b,wall);shape.closePath()
-    const end=new T.ShapeGeometry(shape).rotateY(Math.PI/2).translate(s*a,0,0)
+    const end=new T.ShapeGeometry(shape).rotateY(Math.PI/2).translate(s*(a+.005),0,0)
     const panel=new T.Mesh(end,new T.MeshStandardMaterial({color:0xc2dcdc,transparent:true,opacity:.46,side:T.DoubleSide,depthWrite:false}))
     g.add(panel)
   }

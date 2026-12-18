@@ -40,3 +40,19 @@ test('Проекция двери растёт с углом, машины и с
   assert.equal(site.getObjectByName('Кроссовер 1').visible,false)
   assert.equal(site.getObjectByName('Створка 1').rotation.y,0)
 })
+
+test('Решётки, оптика и номера выступают над кузовом в пределах длины машины',()=>{
+  setParking(site,2)
+  site.updateMatrixWorld()
+  for(const car of site.getObjectByName('Парковка').children){
+    const faces=name=>car.getObjectsByProperty('name',name).map(o=>new Box3().setFromObject(o,true))
+    const front=faces('Капот')[0].min.x, rear=faces('Задняя часть кузова')[0].max.x
+    for(const [name,n] of [['Решётка',1],['Фара',2],['Фонарь',2],['Номер',1]]){
+      const parts=faces(name)
+      assert.equal(parts.length,n)
+      for(const b of parts)assert.ok(['Решётка','Фара'].includes(name)?b.min.x<front-.01:b.max.x>rear+.01)
+    }
+    const box=new Box3().setFromObject(car,true)
+    assert.ok(Math.abs(box.max.x-box.min.x-4.6)<.0001)
+  }
+})

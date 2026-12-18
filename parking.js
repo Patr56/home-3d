@@ -35,9 +35,10 @@ function vehicle(paint){
     car.add(node)
     return node
   }
-  part(car,trim,0,.4,0,4.59,.32,1.76,.12)
-  part(car,paint,-1.59,.735,0,1.42,.65,1.76,.12)
-  part(car,paint,1.23,.735,0,2.14,.65,1.76,.12)
+  // Keep the decorative faces in front of the body within the 4.60 m envelope.
+  part(car,trim,0,.4,0,4.54,.32,1.74,.12)
+  part(car,paint,-1.575,.735,0,1.39,.65,1.76,.12).name='Капот'
+  part(car,paint,1.215,.735,0,2.11,.65,1.76,.12).name='Задняя часть кузова'
   part(car,trim,-.36,.51,0,1.04,.17,1.74)
   for(const z of [-.42,.42]){
     part(car,trim,-.29,.69,z,.61,.18,.61,.07)
@@ -48,15 +49,17 @@ function vehicle(paint){
   part(car,glass,-1.13,1.29,0,.85,.08,1.5).rotation.z=.73
   part(car,paint,.56,1.585,0,2.77,.12,1.56,.06)
   part(car,trim,.29,1.647,0,1.62,.02,1.24)
-  part(car,trim,-2.294,.69,0,.012,.3,1.08)
+  part(car,trim,-2.278,.69,0,.032,.3,1.02).name='Решётка'
+  for(let i=-2;i<=2;i++)
+    part(car,0x526069,-2.295,.69+i*.049,0,.01,.014,.96,.004)
   const hatch=hinge('Багажник',1.96,1.55,0)
   part(hatch,glass,.135,-.25,0,.075,.59,1.46).rotation.z=.48
   part(hatch,paint,.302,-.76,0,.06,.52,1.38)
-  part(hatch,silver,.334,-.8,0,.012,.115,.48)
+  part(hatch,silver,.334,-.8,0,.012,.115,.48).name='Номер'
   for(const s of [-1,1]){
     part(car,silver,.55,1.68,s*.66,2.35,.055,.05)
-    part(car,0xfff5cc,-2.28,.855,s*.645,.04,.12,.43)
-    part(car,0xb02d27,2.28,.87,s*.735,.04,.16,.28)
+    part(car,0xfff5cc,-2.261,.855,s*.68,.078,.12,.315).name='Фара'
+    part(car,0xb02d27,2.261,.87,s*.78,.078,.16,.16).name='Фонарь'
     part(car,trim,.24,1.31,s*.789,.095,.55,.033)
     for(const x of [-1.46,1.46]){
       for(const [color,r,d] of [[0x232428,.356,.21],[silver,.235,.215],[trim,.158,.22],[silver,.079,.225]]){

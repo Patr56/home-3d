@@ -153,9 +153,16 @@ export function buildHouse(options = {}) {
       }
       finish(house,'Настил и ступени')
       // Front elevation 1–6: the posts meet the sloped roof, with no front infill.
-      for(const z of [1.075,2.875,4.125,5.925]){
+      const innerPosts=[2.875,4.125]
+      for(const z of [1.075,...innerPosts,5.925]){
         const h = top - slope*Math.abs(z-center) - .075
         box(trim,end-.075,(h+floor)/2,z,.15,h-floor,.15)
+      }
+      // Longitudinal timbers touch the lining at their downhill edge.
+      const size=.15, run=end-size-wall
+      for(const z of innerPosts){
+        const upper=top-.053-slope*(Math.abs(z-center)+size/2)
+        box(trim,wall+run/2,upper-size/2,z,run,size,size)
       }
       wallLamp(shell,4.105,top-1.08,center,true)
       for(const z of [center-half,center+half]){

@@ -76,3 +76,19 @@ test('Между центральными стойками под коньком
   assert.ok(hit(2.875) && hit(4.125))
   for(const z of [3.05,3.5,3.95])assert.ok(!hit(z))
 })
+
+test('Два продольных бруса идут от центральных стоек до фасада',()=>{
+  const house=buildHouse()
+  house.updateMatrixWorld(true)
+  const slope=Math.tan(houseDefaults.pitch*Math.PI/180)
+  const y=floor+houseDefaults.eaveHeight+slope*1.8-.053-.075
+  for(const x of [4.08,5.5,6.83]){
+    const ray=new Raycaster(new Vector3(x,y,2.5),new Vector3(0,0,1),0,2)
+    const hits=ray.intersectObject(house,true).filter(h=>h.point.z>2.7 && h.point.z<4.3)
+    assert.equal(hits.length,4)
+    for(const [i,z] of [2.8,2.95,4.05,4.20].entries()){
+      assert.ok(Math.abs(hits[i].point.z-z)<.001)
+      assert.equal(hits[i].object.material.color.getHex(),houseDefaults.trim)
+    }
+  }
+})

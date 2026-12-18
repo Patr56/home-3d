@@ -15,10 +15,21 @@ test('Парковка сохраняет дорожку и оставляет �
   site.updateMatrixWorld()
   assert.ok(Math.abs(bounds('Кроссовер 1').max.x-28.3)<.001)
 })
-test('Открытые внутрь створки не доходят до припаркованных кузовов',()=>{
+test('У калитки и ворот три столба, чистые проёмы 1 и 4 м',()=>{
+  const posts=site.getObjectByName('Столбы въезда').children
+  assert.equal(posts.length,3)
+  const [a,b,c]=posts.map(post=>new Box3().setFromObject(post))
+  assert.ok(Math.abs(b.min.z-a.max.z-1)<1e-6)
+  assert.ok(Math.abs(c.min.z-b.max.z-4)<1e-6)
+})
+test('Обе створки открываются целиком на улицу и освобождают проезд',()=>{
   setParking(site,2,.45,0,false,true)
   site.updateMatrixWorld()
-  for(const s of [-1,1])assert.ok(bounds('Створка '+s).min.x>bounds('Кроссовер 1').max.x)
+  for(const s of [-1,1]){
+    const leaf=bounds('Створка '+s)
+    assert.ok(leaf.min.x>30.5 && leaf.max.x>32.49)
+  }
+  assert.ok(bounds('Створка -1').min.z-bounds('Створка 1').max.z>=4)
 })
 test('Проекция двери растёт с углом, машины и створки можно убрать и закрыть',()=>{
   assert.ok(reach(20)<.45 && reach(60)>.85)

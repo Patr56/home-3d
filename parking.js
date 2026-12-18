@@ -102,6 +102,6 @@ export function setParking(root,count=0,gap=.45,doors=0,hatch=false,gate=false,d
       car.getObjectByName('Дверь '+s).rotation.y=open?-s*angle:0
     }
   })
-  for(const s of [-1,1])root.getObjectByName('Створка '+s).rotation.y=gate?-s*Math.PI/2:0
+  for(const s of [-1,1])root.getObjectByName('Створка '+s).rotation.y=gate?s*Math.PI/2:0
   return layout
 }

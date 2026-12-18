@@ -1,9 +1,10 @@
 // Метры. Начало в углу с северной стороны у задней границы.
 // Для проёмов задаются начало и ширина. X к улице, Z к южной границе.
+export const postWidth=.065
 export const settings = {
   houseX: 10.78, houseZ: 11.04, apron: 1, terraceApron: 2.5, fill: 0.5,
   // 30.5 − 22.375 − 1/2 − 1.25/2 = 7 м до внешнего края бордюра.
-  pedestrian: [12,1], vehicle: [13.25,4], neighbour: [22.375,1],
+  pedestrian: [12,1], vehicle: [13.065,4], neighbour: [22.375,1],
   greenhouses: { width: 2.98, length: 4.025, height: 2.61, wall: 1.75, setback: 1.57, startZ: 20.45, gap: 2.5,
     beds: { height: .20, side: .55, middle: .62, endGap: .62 } },
   toilet: { setback: 1.57, width: 1.05, depth: 1.2, height: 2.25 },

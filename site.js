@@ -10,7 +10,7 @@ import { greenhouse } from './greenhouse.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildHouse } from './house.js'
-import { settings as s } from './settings.js'
+import { settings as s, postWidth } from './settings.js'
 import survey from './survey.json' with {type:'json'}
 
 export function placedBath(choice){
@@ -137,24 +137,40 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  lid.castShadow=lid.receiveShadow=true
  wc.add(lid)
  const metal=0x65736f
- const gateStart=v-.0325, gateEnd=v+vw+.0325
+ const gateStart=v-postWidth/2, gateEnd=v+vw+postWidth/2
+ const walkStart=p-postWidth/2, walkEnd=p+pw+postWidth/2
+ const posts=new T.Group()
+ posts.name='Столбы въезда'
+ optional.add(posts)
+ for(const z of [walkStart,walkEnd,gateStart,gateEnd]){
+  if(posts.children.some(post=>Math.abs(post.position.z-z)<1e-6))continue
+  const post=new T.Mesh(new T.BoxGeometry(postWidth,f+.07,postWidth),new T.MeshStandardMaterial({color:metal}))
+  post.position.set(w,(f+.07)/2,z)
+  post.castShadow=true
+  posts.add(post)
+ }
  const lines=[]
- function fence(x1,z1,x2,z2,gate=false){
+ function fence(x1,z1,x2,z2,gate=false,side=0){
   const L=Math.hypot(x2-x1,z2-z1),along=x1!==x2
   const count=gate?1:Math.ceil(L/2.5)
-  const moving=gate && x1===w && z1>=gateStart && z2<=gateEnd
+  const street=x1===w && x2===w
+  const moving=side!==0
   const leaf=moving?new T.Group():optional
-  const pivot=moving?(z1===gateStart?z1:z2):0
+  const pivot=moving?(side===1?gateStart:gateEnd):0
   const wire=moving?[]:lines
   if(moving){
-   leaf.name='Створка '+(pivot===z1?1:-1)
+   leaf.name='Створка '+side
    leaf.position.set(w,0,pivot)
    optional.add(leaf)
   }
   function beam(t,y,len,h,thick){
    box(leaf,gate?0x9ca6a3:metal,x1+(x2-x1)*t-leaf.position.x,z1+(z2-z1)*t-pivot,along?len:thick,h,along?thick:len,y)
   }
-  for(let i=0;i<=count;i++)beam(i/count,f/2,.065,f,.065)
+  for(let i=0;i<=count;i++){
+   if(street && !gate && (i===0||i===count) && posts.children.some(post=>Math.abs(post.position.z-(i===0?z1:z2))<1e-6))continue
+   const size=street && gate?.035:.065
+   beam(i/count,f/2,size,f,size)
+  }
   for(const y of [.09,f-.04])beam(.5,y,L,gate?.055:.023,.035)
   if(moving)
     beam(.5,f*.465,L,.04,.032)
@@ -172,13 +188,13 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  }
  fence(0,0,0,d);fence(0,d,w,d);fence(0,0,n,0);fence(n,0,n+nw,0,true);fence(n+nw,0,w,0)
  // The measured vehicle opening is the clear span between the inner post faces.
- if(v>p)fence(w,0,w,p)
- else {fence(w,0,w,gateStart);fence(w,gateEnd,w,p)}
- fence(w,p,w,p+pw,true)
- if(v>p)fence(w,p+pw,w,gateStart)
- fence(w,gateStart,w,v+vw/2,true)
- fence(w,v+vw/2,w,gateEnd,true)
- fence(w,Math.max(gateEnd,p+pw),w,d)
+ fence(w,0,w,Math.min(walkStart,gateStart))
+ const betweenStart=Math.min(walkEnd,gateEnd),betweenEnd=Math.max(walkStart,gateStart)
+ if(betweenEnd-betweenStart>1e-6)fence(w,betweenStart,w,betweenEnd)
+ fence(w,p+.025,w,p+pw-.025,true)
+ fence(w,v+.025,w,v+vw/2-.021,true,1)
+ fence(w,v+vw/2+.021,w,v+vw-.025,true,-1)
+ fence(w,Math.max(gateEnd,walkEnd),w,d)
  // Show the three openings even when the mesh is edge-on in plan view.
  for(const [u,t,b,l] of [[w,mid,.22,pw],[w,v+vw/2,.22,vw],[n+nw/2,0,nw,.22]]){
   const marker=new T.Mesh(new T.BoxGeometry(b,.05,l),new T.MeshBasicMaterial({color:0x168875}))

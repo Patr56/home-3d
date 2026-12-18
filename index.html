@@ -44,7 +44,7 @@
       <button data-photo="garden">В сторону теплиц</button>
     </details>
     <details id="gates"><summary>Ворота и калитки</summary>
-      <p>На плане отсчитывайте метры от правого верхнего угла до начала проёма. Для входа и въезда двигайтесь вниз, для прохода к соседям — влево.</p>
+      <p>На плане отсчитывайте метры от правого верхнего угла до начала проёма. Для входа и въезда двигайтесь вниз, для прохода к соседям — влево. Для общего столба оставьте между проёмами 0,065 м.</p>
       <form id="adjust">
        <div><small>Проём</small><small>Отступ, м</small><small>Ширина, м</small></div>
        <div id="pedestrian"><span>Калитка</span></div>
@@ -68,7 +68,7 @@
       <label id="spacing">Между кузовами <b id="gapText"></b><input type="range" id="gap" min="20" max="85" step="5" value="45"></label>
       <label>Передние двери<select id="doors"><option value="0">Закрыты</option><option value="1">Левые</option><option value="2">Правые</option><option value="3">Все</option></select></label>
       <label id="openAngle" hidden>Угол дверей <b id="angleText"></b><input type="range" id="degreesOpen" min="5" max="75" step="5" value="60"></label>
-      <div class="pitchPresets"><button id="trunks" aria-pressed="false">Багажники</button><button id="leaves" aria-pressed="false">Ворота</button></div>
+      <div class="pitchPresets"><button id="trunks" aria-pressed="false">Багажники</button><button id="leaves" aria-pressed="false" title="Открыть ворота на улицу">Ворота</button></div>
       <p id="clearance" aria-live="polite"></p>
       <small>Кузов 4,60 × 1,85 м. Зазоры без зеркал и дверей. Выступ пандуса принят за 1,20 м.</small>
     </div>

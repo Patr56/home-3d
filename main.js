@@ -5,7 +5,7 @@ import {defaultLayout,layoutSpec,sizes,workshop} from './workshop.js';
 import {carport} from './carport.js';
 import {bindPicking,bindPitch,pitch,setPitch,showPitch,slope} from './pitch.js';
 import {encodeView,readView,saveView} from './camera.js';
-import {settings} from './settings.js';
+import {settings,postWidth} from './settings.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {buildSite,placedBath} from './site.js';
@@ -24,6 +24,8 @@ const initial=structuredClone(settings);
 const storageKey='home-3d-gates-v1';
 try {
   const saved=JSON.parse(localStorage.getItem(storageKey));
+  if(saved?.vehicle?.[0]===13.25 && saved?.pedestrian?.[0]===12 && saved.pedestrian[1]===1 && !saved.sharedPost)
+    saved.vehicle[0]=initial.vehicle[0];
   // Update only the previous default, keeping custom gate positions.
   if(saved?.neighbour?.[0]===22 && saved.neighbour[1]===1 && !saved.curbRevision)
     saved.neighbour=[...initial.neighbour];
@@ -305,11 +307,12 @@ function view(mode,saved){
   if(camera===plan){
     const margin=housePlan && !narrow && w>1130?210:0;
     const inset=margin?85:h<540?86:160;
-    const scale=mode==='parking'?Math.min((w-(narrow?16:345))/9.2,Math.max(h*.31,h-(narrow?485:175))/8.35):housePlan?Math.min((w-margin-(narrow?26:92))/(landscape?14.9:12.9),Math.max(h*.42,h-inset-(h<540?65:105))/(landscape?12.4:15)):
+    const scale=mode==='parking'?Math.min((w-(narrow?16:345))/10.8,Math.max(h*.31,h-(narrow?485:175))/8.35):housePlan?Math.min((w-margin-(narrow?26:92))/(landscape?14.9:12.9),Math.max(h*.42,h-inset-(h<540?65:105))/(landscape?12.4:15)):
       bbqPlan?Math.min((w-(narrow?15:180))/19.5,Math.max(h*.4,h-(narrow?195:165))/14):floorPlan?Math.min(available/9.85,Math.max(h*.36,h-(narrow?440:246))/6.22):
       Math.min(w*usableWidth/35,h*usableHeight/37);
     if(mode==='parking'){
       center.copy(site.getObjectByName('Навес').position);
+      center.x+=1;
       target.copy(center);
       plan.setViewOffset(w,h,narrow?0:-144,narrow?-Math.min(149,h*.17):10,w,h);
     }
@@ -769,7 +772,8 @@ function invalid(data){
  if(p<.5||v<.5||Math.max(p+pw,v+vw)>32.25||n+nw/2-settings.pathWidth/2<settings.houseX+7+settings.terraceApron||n+nw>30)
    return 'Оставьте от углов хотя бы 0,5 м. Дорожка к соседям должна проходить за краем мощения террасы.';
  if(pw<.8||nw<.8||pw>2||nw>2||vw<2||vw>8)return 'Ширина калиток от 0,8 до 2 м, ворот от 2 до 8 м.';
- if(Math.max(v-p-pw,p-v-vw)<.09)return 'Оставьте между воротами и калиткой хотя бы 0,1 м.';
+ const gap=Math.max(v-p-pw,p-v-vw);
+ if(Math.abs(gap-postWidth)>1e-6 && gap<2*postWidth-1e-6)return 'Для общего столба оставьте 0,065 м, для отдельных от 0,13 м.';
  return '';
 }
 function rebuild(){
@@ -810,7 +814,7 @@ $('adjust').onsubmit=e=>{
  const reason=invalid(data);
  if(reason){$('warning').textContent=reason;return}
  Object.assign(settings,data);
- try{localStorage.setItem(storageKey,JSON.stringify({...data,curbRevision:1}))}catch{}
+ try{localStorage.setItem(storageKey,JSON.stringify({...data,curbRevision:1,sharedPost:1}))}catch{}
  fill();rebuild();
 };
 $('defaults').onclick=()=>{

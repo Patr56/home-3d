@@ -1,3 +1,4 @@
+import {garden} from './garden.js';
 import {parkTable} from './workroom.js';
 import {setParking,reach} from './parking.js';
 import {areas,rooms,roomDoorIds,doorAt,showInterior} from './house-interior.js';
@@ -116,6 +117,7 @@ function changeBath(id){
     disposeGroup(old);
     site.add(unit);
     choice=id;
+    updateGarden();
     showBath();
     lighting();
   }
@@ -183,6 +185,29 @@ function drawGaps(){
     label.style.transform='translate(-50%,-50%) rotate('+(-angle)+'rad)';
   }
 }
+function updateGarden(){
+  const old=site.getObjectByName('Проект двора');
+  old.removeFromParent();
+  disposeGroup(old);
+  site.add(garden(layout,choice));
+  showGarden();
+}
+function showGarden(){
+  const yard=site.getObjectByName('Проект двора');
+  const on=$('paths').checked;
+  yard.getObjectByName('К мастерской').visible=on && $('studioVisible').checked;
+  yard.getObjectByName('К бане').visible=on && $('bathVisible').checked && $('assumptions').checked;
+  yard.getObjectByName('К барбекю').visible=on && $('bbqVisible').checked && layout!=='4x8-end';
+  const lines=active==='plan' && $('services').checked;
+  yard.getObjectByName('Схема сетей').visible=lines;
+  $('netKey').hidden=!lines;
+}
+$('paths').onchange=refresh;
+$('services').onchange=()=>{
+  if($('services').checked){toggle(false);view('plan')}
+  else refresh();
+};
+$('hideNet').onclick=()=>{$('services').checked=false;refresh()};
 function showBBQ(){
   const group=site.getObjectByName('Барбекю');
   const conflict=layout==='4x8-end';
@@ -225,6 +250,7 @@ $('bbqVisible').onchange=()=>{
   else {showBBQ();refresh()}
 };
 function render(){
+  showGarden();
   drawGaps();
   if(active==='housePlan'){
     camera.updateMatrixWorld();
@@ -557,6 +583,7 @@ function changeStudio(next){
   disposeGroup(old);
   site.add(studio);
   layout=next;
+  updateGarden();
   showBBQ();
   showStudio();
   lighting();
@@ -706,6 +733,7 @@ $('export').onclick=async()=>{
   try{
     const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');
     const copy=site.clone();
+    copy.getObjectByName('Схема сетей')?.removeFromParent();
     copy.getObjectByName('dimensions')?.removeFromParent();
     copy.getObjectByName('Обозначения на плане дома')?.removeFromParent();
     const data=await new GLTFExporter().parseAsync(copy,{binary:true,onlyVisible:true});
@@ -728,7 +756,7 @@ let saveTimer, toastTimer;
 function saveCamera(){
   clearTimeout(saveTimer);
   const flags=layerIds.reduce((bits,id,i)=>bits|($(id).checked<<i),canopyModes.indexOf($('carport').value)<<4);
-  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
+  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
 }
 function restoreCamera(){
   clearTimeout(saveTimer);
@@ -742,6 +770,8 @@ function restoreCamera(){
   changeStudio(Object.hasOwn(sizes,size) && ['front','end'].includes(side)?size+'-'+side:defaultLayout);
   $('shopPanel').hidden=!$('studioVisible').checked || !['workshop','interior'].includes(saved?.mode);
   $('bbqVisible').checked=['open','full'].includes(saved?.bbq)||bbqModes.includes(saved?.mode);
+  $('paths').checked=!saved?.hidePaths;
+  $('services').checked=!!saved?.nets;
   $('tubVisible').checked=!saved?.hideTub;
   $('bathVisible').checked=!saved?.hideBath;
   changeBath(Object.hasOwn(bathLayouts,saved?.choice)?saved.choice:defaultBath);

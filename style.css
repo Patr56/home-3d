@@ -178,3 +178,9 @@ body:not(.evening) .brand{background:#f8faf4ed;padding-right:12px;border-radius:
 #plunge{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
 #plunge label,#plunge button{font-size:13px;height:31px;border:0;gap:6px}
 #plunge button{background:#edf2ed}
+#netKey{position:fixed;left:var(--gap);bottom:calc(var(--gap) + 99px);background:var(--panel);box-shadow:var(--raise);padding:13px;border-radius:13px;font-size:12px}
+#netKey button{position:absolute;right:4px;top:3px;height:30px;font-size:19px;width:28px}
+#netKey div{display:flex;gap:12px;font-weight:700;margin:10px 0}
+#netKey span{border-bottom:3px solid #1684d1}
+#netKey span:nth-child(2){border-color:#d47d10}
+#netKey span:last-child{border-color:#9b467e}

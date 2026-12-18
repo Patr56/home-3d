@@ -33,6 +33,8 @@
     <label>Мастерская <input type="checkbox" id="studioVisible" checked></label>
     <label>Баня <input type="checkbox" id="bathVisible" checked></label>
     <label>Эскиз барбекю <input type="checkbox" id="bbqVisible"></label>
+    <label>Новые дорожки <input type="checkbox" id="paths" checked></label>
+    <label>Схема сетей на плане <input type="checkbox" id="services"></label>
     <label>Тени <input type="checkbox" id="shadow" checked></label>
     <label>Вечернее освещение <input type="checkbox" id="evening"></label>
     <details id="angles"><summary>Ракурсы по фото</summary>
@@ -56,6 +58,7 @@
     </details>
     <p>Оранжевая линия в слое размеров показывает кадастровый контур дома. Границы участка восстановлены по схеме. Положение проёмов в ограждении и дорожек оценено по фотографиям. Перед строительством нужны замеры.</p>
   </section>
+  <div id="netKey" hidden><b>Эскиз сетей</b><button id="hideNet" aria-label="Скрыть сети">×</button><div><span>Вода</span><span>Электрика</span><span>Стоки</span></div>Точки подключения условные</div>
   <section id="pitchPanel" hidden aria-labelledby="pitchTitle">
     <div class="pitchPresets" id="parkTabs">
       <button id="roofTab" aria-pressed="true">Крыша</button>

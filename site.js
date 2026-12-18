@@ -1,3 +1,4 @@
+import {garden} from './garden.js'
 import {plunge} from './plunge.js'
 import {addParking} from './parking.js'
 import {barbecue} from './bbq.js'
@@ -237,7 +238,8 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  }
  root.add(barbecue())
  const sauna=placedBath(choice)
- root.add(sauna,plunge(west))
+ root.add(sauna,plunge(west),garden(layout,choice))
+ root.getObjectByName("К барбекю").visible=false
  label('Баня',sauna.position.x-2.5,s.bath.northGap+3.5,4)
  if(typeof document!=='undefined')dims.children.at(-1).userData.bath=true
  let previousEdge=d

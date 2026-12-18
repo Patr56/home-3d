@@ -1,3 +1,4 @@
+import {setParking,reach} from './parking.js';
 import {areas,rooms,roomDoorIds,doorAt,showInterior} from './house-interior.js';
 import {bathLayouts,defaultBath} from './bath-layouts.js';
 import {defaultLayout,layoutSpec,sizes,workshop} from './workshop.js';
@@ -268,6 +269,9 @@ function refresh(){
 }
 function view(mode,saved){
   active=mode;
+  showCarport();
+  labels.visible=mode!=='parking' && $('dimensions').checked;
+  $('parkPlan').setAttribute('aria-pressed',mode==='parking');
   showHouse();
   $('terracePanel').hidden=mode!=='terrace' && mode!=='table';
   $('atTable').textContent=mode==='table'?'Со двора':'К столу';
@@ -285,7 +289,7 @@ function view(mode,saved){
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w,h);
   controls?.dispose();
-  camera= mode==='plan'||floorPlan||bbqPlan||housePlan ? plan : perspective;
+  camera= mode==='parking'||mode==='plan'||floorPlan||bbqPlan||housePlan ? plan : perspective;
   controls=new OrbitControls(camera,renderer.domElement);
   controls.minDistance=1;
   controls.maxDistance=Math.max(160,105*h/w);
@@ -301,9 +305,14 @@ function view(mode,saved){
   if(camera===plan){
     const margin=housePlan && !narrow && w>1130?210:0;
     const inset=margin?85:h<540?86:160;
-    const scale=housePlan?Math.min((w-margin-(narrow?26:92))/(landscape?14.9:12.9),Math.max(h*.42,h-inset-(h<540?65:105))/(landscape?12.4:15)):
+    const scale=mode==='parking'?Math.min((w-(narrow?16:345))/9.2,Math.max(h*.31,h-(narrow?485:175))/8.35):housePlan?Math.min((w-margin-(narrow?26:92))/(landscape?14.9:12.9),Math.max(h*.42,h-inset-(h<540?65:105))/(landscape?12.4:15)):
       bbqPlan?Math.min((w-(narrow?15:180))/19.5,Math.max(h*.4,h-(narrow?195:165))/14):floorPlan?Math.min(available/9.85,Math.max(h*.36,h-(narrow?440:246))/6.22):
       Math.min(w*usableWidth/35,h*usableHeight/37);
+    if(mode==='parking'){
+      center.copy(site.getObjectByName('Навес').position);
+      target.copy(center);
+      plan.setViewOffset(w,h,narrow?0:-144,narrow?-Math.min(149,h*.17):10,w,h);
+    }
     if(housePlan){
       center.set(settings.houseX+1.94,0,settings.houseZ);
       target.copy(center);
@@ -411,7 +420,7 @@ function view(mode,saved){
   });
   controls.addEventListener('end',saveCamera);
   saveCamera();
-  const current=houseModes.includes(mode)?'house':bbqModes.includes(mode)?'bbq':bathModes.includes(mode)?'bath':mode==='interior'?'workshop':mode==='table'?'terrace':mode;
+  const current=mode==='parking'?'carport':houseModes.includes(mode)?'house':bbqModes.includes(mode)?'bbq':bathModes.includes(mode)?'bath':mode==='interior'?'workshop':mode==='table'?'terrace':mode;
   document.querySelectorAll('[data-view]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===current));
   $('guide').textContent=camera===plan?'Тяните мышью для сдвига · Колесо для масштаба':'Тяните мышью для поворота · Правая кнопка для сдвига · Колесо для масштаба';
   render();
@@ -426,8 +435,70 @@ function showCarport(){
   const canopy=site.getObjectByName('Навес');
   canopy.visible=$('carport').value!=='off';
   if(!canopy.visible)showPitch(false);
-  canopy.getObjectByName('Кровля навеса').visible=$('carport').value==='full';
+  for(const part of canopy.children)part.visible=active==='parking'?part.name==='Стойки и продольные балки':part.name!=='Кровля навеса'||$('carport').value==='full';
 }
+function parkingTab(on){
+  $('parkControls').hidden=$('exitPark').hidden=!on;
+  $('roofControls').hidden=on;
+  $('parkTab').setAttribute('aria-pressed',on);
+  $('roofTab').setAttribute('aria-pressed',!on);
+}
+const pressed=id=>$(id).getAttribute('aria-pressed')==='true';
+function parkingState(){
+  return [$('cars').value,$('gap').value,$('doors').value,+pressed('trunks'),+pressed('leaves'),$('degreesOpen').value].join(',');
+}
+function updateParking(){
+  const count=+$('cars').value, gap=+$('gap').value;
+  const degrees=+$('degreesOpen').value, doors=+$('doors').value;
+  $('openAngle').hidden=!count||!doors;
+  $('angleText').textContent=degrees+'°';
+  const {margin,ramp,path}=setParking(site,count,gap/100,+$('doors').value,pressed('trunks'),pressed('leaves'),degrees);
+  $('spacing').hidden=count!==2;
+  $('trunks').disabled=$('doors').disabled=!count;
+  $('gapText').textContent=gap+' см';
+  const cm=Math.round(margin*100);
+  const extension=reach(degrees);
+  const warning=count===2 && doors && extension*(doors===3?2:1)>gap/100
+    ?' Между машинами не хватает места для дверей.'
+    :count && doors && extension>margin?' Открытая дверь выходит за границу парковочной полосы.':'';
+  $('clearance').textContent='От дорожки до пандуса '+(ramp-path).toFixed(2).replace('.',',')+' м.'+(count?' По бокам по '+cm+' см.':'')+warning;
+  $('clearance').classList.toggle('warn',!!warning||cm<0);
+}
+function restoreParking(data){
+  const values=/^[012],(20|25|30|35|40|45|50|55|60|65|70|75|80|85),[0123],[01],[01](,(5|[1-7][05]))?$/.test(data)?data.split(','):['0','45','0','0','0'];
+  $('degreesOpen').value=values[5]||'60';
+  [$('cars').value,$('gap').value,$('doors').value]=values;
+  ['trunks','leaves'].forEach((id,i)=>$(id).setAttribute('aria-pressed',values[i+3]==='1'));
+  updateParking();
+}
+function parkView(mode){
+  parkingTab(true);
+  $('assumptions').checked=site.getObjectByName('assumptions').visible=true;
+  updateParking();
+  renderer.shadowMap.needsUpdate=true;
+  view(mode);
+}
+$('parkTab').onclick=()=>{
+  if(!$('parkControls').hidden)return;
+  if($('cars').value==='0')$('cars').value='2';
+  parkView('parking');
+};
+$('roofTab').onclick=()=>{parkingTab(false);view('carport')};
+$('exitPark').onclick=()=>showPitch(false);
+$('parkPlan').onclick=()=>parkView('parking');
+$('park3d').onclick=()=>parkView('carport');
+$('parkStreet').onclick=()=>{
+  parkView('carport');
+  const c=site.getObjectByName('Навес').position;
+  controls.target.copy(c).y=1.2;
+  camera.position.copy(c).add(vector(Math.max(8,7*innerHeight/innerWidth),2.6,.15));
+  controls.update();refresh();
+};
+for(const id of ['cars','gap','doors','degreesOpen'])$(id).oninput=()=>{updateParking();refresh()};
+for(const id of ['trunks','leaves'])$(id).onclick=()=>{
+  $(id).setAttribute('aria-pressed',!pressed(id));
+  updateParking();refresh();
+};
 function disposeGroup(group){
   group.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});
 }
@@ -587,6 +658,7 @@ document.querySelectorAll('[data-view]').forEach(el=>el.onclick=()=>{
     showCarport();
     renderer.shadowMap.needsUpdate=true;
   }
+  parkingTab(false);
   showPitch(el.dataset.view==='carport');
   view(el.dataset.view);
 });
@@ -632,7 +704,7 @@ let saveTimer, toastTimer;
 function saveCamera(){
   clearTimeout(saveTimer);
   const flags=layerIds.reduce((bits,id,i)=>bits|($(id).checked<<i),canopyModes.indexOf($('carport').value)<<4);
-  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms]));
+  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+'&park='+parkingState());
 }
 function restoreCamera(){
   clearTimeout(saveTimer);
@@ -661,7 +733,10 @@ function restoreCamera(){
   }
   lighting();
   renderer.shadowMap.needsUpdate=true;
+  restoreParking(saved?.parking);
+  parkingTab(saved?.mode==='parking');
   view(saved?.mode || 'overview',saved);
+  showPitch(saved?.mode==='parking');
 }
 $('copyView').onclick=async()=>{
   const url=saveCamera();
@@ -703,6 +778,7 @@ function rebuild(){
  site=buildSite(slope(),layout,choice);scene.add(site);
  setDoor(doorOpen);
  labels=site.getObjectByName('dimensions');
+ updateParking();
  labels.visible=$('dimensions').checked=$('assumptions').checked=true;
  showCarport();
  lighting();

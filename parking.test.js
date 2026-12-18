@@ -1,0 +1,31 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Box3} from 'three'
+import {buildSite} from './site.js'
+import {reach,setParking} from './parking.js'
+
+const site=buildSite()
+const bounds=name=>new Box3().setFromObject(site.getObjectByName(name),true)
+test('Парковка сохраняет дорожку и оставляет по 20 см по бокам',()=>{
+  const {margin,centers,path,ramp}=setParking(site,2,.45)
+  assert.equal(path,13.125)
+  assert.ok(Math.abs(ramp-17.675)<.001)
+  assert.ok(Math.abs(margin-.2)<.001)
+  assert.ok(Math.abs(centers[1]-centers[0]-2.3)<.001)
+  site.updateMatrixWorld()
+  assert.ok(Math.abs(bounds('Кроссовер 1').max.x-28.3)<.001)
+})
+test('Открытые внутрь створки не доходят до припаркованных кузовов',()=>{
+  setParking(site,2,.45,0,false,true)
+  site.updateMatrixWorld()
+  for(const s of [-1,1])assert.ok(bounds('Створка '+s).min.x>bounds('Кроссовер 1').max.x)
+})
+test('Проекция двери растёт с углом, машины и створки можно убрать и закрыть',()=>{
+  assert.ok(reach(20)<.45 && reach(60)>.85)
+  setParking(site,1,.45,3,true,true)
+  assert.equal(site.getObjectByName('Кроссовер 2').visible,false)
+  assert.ok(site.getObjectByName('Багажник').rotation.z>1)
+  setParking(site)
+  assert.equal(site.getObjectByName('Кроссовер 1').visible,false)
+  assert.equal(site.getObjectByName('Створка 1').rotation.y,0)
+})

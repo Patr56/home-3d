@@ -57,6 +57,22 @@
     <p>Оранжевая линия в слое размеров показывает кадастровый контур дома. Границы участка восстановлены по схеме. Положение проёмов в ограждении и дорожек оценено по фотографиям. Перед строительством нужны замеры.</p>
   </section>
   <section id="pitchPanel" hidden aria-labelledby="pitchTitle">
+    <div class="pitchPresets" id="parkTabs">
+      <button id="roofTab" aria-pressed="true">Крыша</button>
+      <button id="parkTab" aria-pressed="false">Парковка</button>
+      <button id="exitPark" hidden aria-label="Закрыть парковку">×</button>
+    </div>
+    <div id="parkControls" hidden>
+      <div class="pitchPresets"><button id="parkPlan">План</button><button id="park3d">3D</button><button id="parkStreet">С улицы</button></div>
+      <label>Машины<select id="cars"><option value="0">Нет</option><option value="1">Одна</option><option value="2">Две</option></select></label>
+      <label id="spacing">Между кузовами <b id="gapText"></b><input type="range" id="gap" min="20" max="85" step="5" value="45"></label>
+      <label>Передние двери<select id="doors"><option value="0">Закрыты</option><option value="1">Левые</option><option value="2">Правые</option><option value="3">Все</option></select></label>
+      <label id="openAngle" hidden>Угол дверей <b id="angleText"></b><input type="range" id="degreesOpen" min="5" max="75" step="5" value="60"></label>
+      <div class="pitchPresets"><button id="trunks" aria-pressed="false">Багажники</button><button id="leaves" aria-pressed="false">Ворота</button></div>
+      <p id="clearance" aria-live="polite"></p>
+      <small>Кузов 4,60 × 1,85 м. Зазоры без зеркал и дверей. Выступ пандуса принят за 1,20 м.</small>
+    </div>
+    <div id="roofControls">
     <div class="pitchHeading">
       <label id="pitchTitle" for="pitch">Уклон навеса</label>
       <strong id="degrees"></strong>
@@ -71,6 +87,7 @@
       <button id="cabinPitch" data-pitch="5.7">Как у вагонов</button>
       <button data-pitch="12">12°</button>
       <button data-pitch="16">16°</button>
+    </div>
     </div>
   </section>
   <section id="shopPanel" hidden aria-labelledby="shopTitle">

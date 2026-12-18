@@ -7,7 +7,9 @@ globalThis.FileReader=class {
   this.onloadend()
  }
 }
+import {setParking} from './parking.js'
 const site=buildSite()
+setParking(site,2)
 site.getObjectByName('dimensions').removeFromParent()
 const glb=await new GLTFExporter().parseAsync(site,{binary:true})
 writeFileSync('models/home-3d.glb',Buffer.from(glb))

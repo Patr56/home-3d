@@ -1,3 +1,4 @@
+import {addParking} from './parking.js'
 import {barbecue} from './bbq.js'
 import {bath} from './bath.js'
 import {bathLayouts,defaultBath} from './bath-layouts.js'
@@ -141,18 +142,32 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  function fence(x1,z1,x2,z2,gate=false){
   const L=Math.hypot(x2-x1,z2-z1),along=x1!==x2
   const count=gate?1:Math.ceil(L/2.5)
+  const moving=gate && x1===w && z1>=gateStart && z2<=gateEnd
+  const leaf=moving?new T.Group():optional
+  const pivot=moving?(z1===gateStart?z1:z2):0
+  const wire=moving?[]:lines
+  if(moving){
+   leaf.name='Створка '+(pivot===z1?1:-1)
+   leaf.position.set(w,0,pivot)
+   optional.add(leaf)
+  }
   function beam(t,y,len,h,thick){
-   box(optional,gate?0x9ca6a3:metal,x1+(x2-x1)*t,z1+(z2-z1)*t,along?len:thick,h,along?thick:len,y)
+   box(leaf,gate?0x9ca6a3:metal,x1+(x2-x1)*t-leaf.position.x,z1+(z2-z1)*t-pivot,along?len:thick,h,along?thick:len,y)
   }
   for(let i=0;i<=count;i++)beam(i/count,f/2,.065,f,.065)
   for(const y of [.09,f-.04])beam(.5,y,L,gate?.055:.023,.035)
-  if(gate && x1===w && z1>=gateStart && z2<=gateEnd)
+  if(moving)
     beam(.5,f*.465,L,.04,.032)
   for(let i=0;i<L+f-.14;i+=.17){
    for(const side of [1,-1])for(const u of [Math.max(0,i-f+.14),Math.min(L,i)]){
     const t=u/L
-    lines.push(x1+(x2-x1)*t,side===1?.09+i-u:f-.05-i+u,z1+(z2-z1)*t)
+    wire.push(x1+(x2-x1)*t-leaf.position.x,side===1?.09+i-u:f-.05-i+u,z1+(z2-z1)*t-pivot)
    }
+  }
+  if(moving){
+   const grid=new T.BufferGeometry()
+   grid.setAttribute('position',new T.Float32BufferAttribute(wire,3))
+   leaf.add(new T.LineSegments(grid,new T.LineBasicMaterial({color:0x445652,transparent:true,opacity:.26})))
   }
  }
  fence(0,0,0,d);fence(0,d,w,d);fence(0,0,n,0);fence(n,0,n+nw,0,true);fence(n+nw,0,w,0)
@@ -240,6 +255,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
    const canopy=carport(s.carport,slope ?? spec.rise/spec.width)
    canopy.position.set(w-s.carport.depth/2,0,previousEdge-s.carport.width/2)
    root.add(canopy)
+   addParking(root,canopy)
    label('Навес '+s.carport.width+' × '+s.carport.depth+' м',canopy.position.x,canopy.position.z+1.5,4.1)
    if(typeof document!=='undefined')dims.children.at(-1).userData.carport=true
   }

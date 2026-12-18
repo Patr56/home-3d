@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {flagstones,run} from './flagstone.js'
 import {settings as s} from './settings.js'
 import {layoutSpec} from './workshop.js'
 import {bathLayouts} from './bath-layouts.js'
@@ -24,39 +25,18 @@ export function garden(layout,choice){
     root.add(g)
     return g
   }
-  const pieces=new Map()
-  function part(c,geo){
-    if(!pieces.has(c))pieces.set(c,[])
-    pieces.get(c).push(geo)
+  const workshop=[],grill=[],bath=[]
+  const fork=[Math.max(19.55,(wood+art)/2),Math.min(24.5,step-2.15)]
+  run(workshop,[[19.52,s.houseZ+6+s.apron+.32],[19.35,20.2],[19.51,21.98],fork])
+  for(const u of [wood,art]){
+    const end=step-.32
+    run(workshop,[fork,[fork[0]+(u-fork[0])*.76,fork[1]+(end-fork[1])*.42],[u,end]],undefined,true)
   }
-  function box(c,x,y,z,w,h,d){
-    part(c,new T.BoxGeometry(w,h,d).translate(x,y,z))
-  }
-  function finish(g){
-    for(const [color,geos] of pieces){
-      const mesh=new T.Mesh(mergeGeometries(geos),new T.MeshStandardMaterial({color,roughness:.89}))
-      mesh.castShadow=mesh.receiveShadow=true
-      g.add(mesh)
-    }
-    pieces.clear()
-  }
-  function path(l,t,r,b){
-    if(r<=l||b<=t)return
-    box(0x918876,(l+r)/2,.016,(t+b)/2,r-l,.032,b-t)
-    const m=Math.ceil((r-l)/.52),n=Math.ceil((b-t)/.52)
-    const dx=(r-l)/m,dz=(b-t)/n
-    for(let i=0;i<m;i++)for(let j=0;j<n;j++)
-      box([0xc3b9a2,0xcec3ab,0xcac0af][(i+j*i+2*j)%3],l+(i+.5)*dx,.037,t+(j+.5)*dz,dx-.008,.012,dz-.008)
-  }
-  const lane=19.52, cross=24.32
-  path(lane-.5,s.houseZ+6+s.apron,lane+.5,cross)
-  path(Math.min(wood,art,lane)-.58,cross,Math.max(wood,art,lane)+.58,cross+1)
-  for(const u of [wood,art])path(u-.54,cross+1,u+.54,step)
-  finish(group('К мастерской'))
-  path(11.9,s.houseZ+7+s.apron,12.95,21.45)
-  finish(group('К барбекю'))
-  path(east,stair,survey.width-s.bath.streetGap-5,stair+1)
-  finish(group('К бане'))
+  run(grill,[[12.43,s.houseZ+7+s.apron+.32],[12.32,20.23],[12.43,21.13]])
+  run(bath,[[east+.23,stair+.5],[survey.width-s.bath.streetGap-5-.27,stair+.5]])
+  group('К мастерской').add(flagstones(workshop,311))
+  group('К барбекю').add(flagstones(grill,472))
+  group('К бане').add(flagstones(bath,617))
   const routes=group('Схема сетей')
   routes.visible=false
   const branch=along?x-split-.57:x-room+split+.57

@@ -47,7 +47,7 @@ export function planting(){
       }
     }
   }
-  for(const [x,z] of [[18.8,18.75],[20.25,21.32],[18.8,23.89],[22.04,7.3],[22.04,1.26],[16.33,18.45]]){
+  for(const [x,z] of [[18.8,18.75],[20.25,21.32],[18.75,22.94],[22.04,7.3],[22.04,1.26],[16.33,18.45]]){
     part(0x373f3d,new T.CylinderGeometry(.055,.078,.51,12).toNonIndexed(),x,.255,z)
     part(0xffedbe,new T.CylinderGeometry(.056,.056,.104,12).toNonIndexed(),x,.55,z)
     part(0x373f3d,new T.CylinderGeometry(.075,.075,.04,12).toNonIndexed(),x,.62,z)

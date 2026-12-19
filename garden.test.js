@@ -46,12 +46,19 @@ test('К барбекю, мастерской и бане ведёт плитн�
 import {irrigation,verandaOverlap} from './utilities.js'
 import {settings} from './settings.js'
 import survey from './survey.json' with {type:'json'}
-test('Крышка за краном справа, до бочек. Проверка пересечения с верандой',()=>{
+test('Крышка за краном слева, до бочек. Проверка пересечения с верандой',()=>{
   const {tap,lid}=settings.irrigation
   const g=irrigation(settings.irrigation)
   const barrels=new Box3().setFromObject(g.getObjectByName('Бочки у крана'))
-  assert.ok(lid.x<tap.x && lid.z>tap.z && lid.z+lid.diameter/2<barrels.min.z)
+  assert.ok(lid.x>tap.x && lid.z>tap.z && lid.z+lid.diameter/2<barrels.min.z)
   assert.ok(Math.hypot(tap.x-.21-lid.x,tap.z-lid.z)>lid.diameter/2)
+  const bounds=name=>new Box3().setFromObject(g.getObjectByName(name),true)
+  const neck=bounds('Горловина кессона'),cap=bounds('Колпак кессона')
+  for(const axis of ['x','z']){
+    assert.ok(cap.min[axis]<neck.min[axis] && cap.max[axis]>neck.max[axis])
+  }
+  assert.ok(cap.min.y<neck.max.y && cap.max.y>neck.max.y)
+  assert.ok(!cap.intersectsBox(bounds('Кран полива')))
   const cabin=settings.cabins[0]
   const studio={position:{x:survey.width-cabin.setback-cabin.width-settings.workshop.gap,z:survey.depth-settings.workshop.setback}}
   for(const size of Object.keys(sizes))for(const side of ['front','end']){

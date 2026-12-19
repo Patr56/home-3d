@@ -36,7 +36,24 @@ export function buildHatch({diameter, name, septic}) {
 export function irrigation({tap,lid}){
   const root=new T.Group()
   root.name='Полив и кессон'
-  const cover=buildHatch({name:'Крышка кессона',diameter:lid.diameter})
+  const cover=new T.Group()
+  cover.name='Крышка кессона'
+  const r=lid.diameter/2
+  function revolve(name,color,profile){
+    const geometry=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),64)
+    const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.65}))
+    mesh.name=name
+    mesh.castShadow=mesh.receiveShadow=true
+    cover.add(mesh)
+  }
+  revolve('Горловина кессона',0x717470,[
+    [r-.03,0],[r-.03,.09],[r-.03,.095],[r-.055,.095],[r-.055,.09],[r-.055,0]
+  ])
+  // The skirt laps the neck by 4 cm, with clearance inside the cap.
+  revolve('Колпак кессона',0x42494b,[
+    [r,.055],[r,.105],[r-.004,.115],[r-.014,.12],[r-.025,.12],[0,.12],
+    [0,.10],[r-.025,.10],[r-.016,.10],[r-.016,.09],[r-.016,.055],[r,.055]
+  ])
   cover.position.set(lid.x,0,lid.z)
   const pipe=new T.Group()
   pipe.name='Кран полива'

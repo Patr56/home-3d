@@ -8,7 +8,7 @@ export const settings = {
   greenhouses: { width: 2.98, length: 4.025, height: 2.61, wall: 1.75, setback: .77, startZ: 19.20, gap: 2.5,
     beds: { height: .20, side: .55, middle: .62, endGap: .62 } },
   // Elbow fitted from five views. Cover offset estimated from the owner's description.
-  irrigation: {tap:{x:18.9,z:25.6,height:.35},lid:{x:18.45,z:26.0,diameter:.8}},
+  irrigation: {tap:{x:18.9,z:25.6,height:.35},lid:{x:19.35,z:26.0,diameter:.8}},
   compost: {size: 1, height: 1, x: 2.57, z: 31.49},
   toilet: { setback: 1.97, sideSetback: 2.37, width: 1.05, depth: 1.2, height: 2.25 },
   // Отступ первого блока от южной границы, затем зазор между стенами.

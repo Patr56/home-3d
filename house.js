@@ -1,3 +1,4 @@
+import {drainage} from './exterior.js'
 import {windowCuts,pane as glassPane} from './glass.js'
 import {buildInterior,glazing} from './house-interior.js'
 import {wallLamp} from './lamps.js'
@@ -22,7 +23,7 @@ export function buildHouse(options = {}) {
   const slope = Math.tan(T.MathUtils.degToRad(pitch))
   const ridge = eave + slope * 4
   const timber = 0xc98d48, reveal = 0x815130, cream = 0xf6f2e6
-  const zinc = 0x605454, base = 0x937359
+  const zinc = 0x605454, base = 0xb0a18d
   const batches = new Map()
   const unit = new T.BoxGeometry().toNonIndexed()
   unit.deleteAttribute('uv')
@@ -71,9 +72,30 @@ export function buildHouse(options = {}) {
       const span=(width-.068)/count
       cuts.add(axis==='x',wall,offset+(i+.5-count/2)*span,low+height/2,span-.064,height-.13)
     }
-    piece(reveal,0,height/2,.055,width+.14,height+.14,.042)
+    const surround=axis==='x'&&Math.abs(wall)===4?trim:timber
+    piece(surround,0,height/2,.038,width+.074,height+.074,.076)
     piece(cream,0,height/2,.082,width,height,.04)
-    piece(cream,0,0,.108,width+.07,.04,.12)
+    piece(cream,0,0,.134,width+.095,.034,.178)
+    piece(cream,0,-.021,.22,width+.095,.035,.012)
+    const span=(width-.068)/count
+    for(let i=0;i<count;i++){
+      const u=(i+.5-count/2)*span
+      const sash=i===Math.floor(count/2)
+      function rim(c,depth,inset,b){
+        const w=span-.064-2*inset,h=height-.13-2*inset
+        function strip(t,y,l,r){
+          const v=wall+sign*depth
+          if(axis==='x')solid(c,v,low+y,offset+t,.016,r,l)
+          else solid(c,offset+t,low+y,v,l,r,.016)
+        }
+        for(const side of [-1,1]){
+          strip(u+side*(w-b)/2,height/2,b,h)
+          strip(u,height/2+side*(h-b)/2,w-2*b,b)
+        }
+      }
+      if(sash)rim(0xfffcf4,.113,-.019,.044)
+      rim(0x373636,sash?.108:.094,sash?.025:0,.009)
+    }
   }
   windowAt('z',7,0,1.8,2,.19,3)
   windowAt('z',-7,-2.29,1.4,2.1,.16)
@@ -109,10 +131,16 @@ export function buildHouse(options = {}) {
     }
     box(trim,0,ridge-.67,z+side*.04,.49,.5,.05)
     for (let i=-3;i<=3;i++) box(timber,0,ridge-.67+i*.065,z+side*.074,.47,.03,.035)
+    if(side===1){
+      box(reveal,0,ridge-1.36,7.068,.54,.83,.021)
+      box(siding,0,ridge-1.36,7.082,.515,.805,.014)
+      for(let i=-2;i<=2;i++)box(timber,0,ridge-1.36+i*.135,7.091,.515,.008,.006)
+      box(trim,.198,ridge-1.47,7.11,.032,.093,.03)
+    }
     box(trim,0,floor,z+side*.034,8,.055,.06)
-    for(let z0=-6.93;z0<7;z0+=.245) {
+    for(let z0=-6.93;z0<7;z0+=.115) {
       if(side>0 && ((z0>1&&z0<6)||(z0>-6.29&&z0<-3.29)))continue
-      box(zinc,side*4.012,(floor+eave)/2,z0,.035,eaveHeight-.012,.025)
+      box(zinc,side*4.012,(floor+eave)/2,z0,.032,eaveHeight-.012,.017)
     }
   }
 
@@ -152,7 +180,7 @@ export function buildHouse(options = {}) {
       finish(shell,'Наружная отделка и основная крыша')
       // The last two transverse deck boards form the top tread.
       const pavingY=.043, tread=.032, gap=.005
-      const tones=[0xd59a54,0xd39851,0xd99f59,0xd69a52]
+      const tones=[0x805740,0x855b43,0x78523e,0x79513b]
       const rows=Math.round((end-4)/(stepDepth/2))
       const pitchX=(end-4)/rows
       // Continuous skirt, inset from the edge of the deck like the house base.
@@ -185,7 +213,7 @@ export function buildHouse(options = {}) {
         const stringer=new T.ExtrudeGeometry(profile,{depth:.055,bevelEnabled:false})
         stringer.deleteAttribute('uv')
         for(const offset of [-1,0,1])
-          add(0xa06635,stringer.clone().translate(end,0,doorZ+offset*(stepWidth/2-.09)-.0275))
+          add(0x393435,stringer.clone().translate(end,0,doorZ+offset*(stepWidth/2-.09)-.0275))
       }
       finish(house,'Настил и ступени')
       // Front elevation 1–6: the posts meet the sloped roof, with no front infill.
@@ -241,11 +269,15 @@ export function buildHouse(options = {}) {
         beam(zinc,pt(0,x),pt(Math.min(half,x-4+half),x),.034,.045)
       box(trim,(end+4)/2,eave-.025,z,end-4+.18,.115,.1)
       if(!open) {
+        const inner=z-s*.14
+        box(trim,end+.057,(floor+eave)/2,inner,.047,eaveHeight,.073)
+        beam(trim,[end+.057,eave,inner],[end+.057,top-.14*slope,center],.071)
         box(trim,end,(floor+eave)/2,z,.11,eaveHeight,.11)
-        for(let x=4.13;x<end;x+=.245)box(zinc,x,(floor+eave)/2,z,.028,eaveHeight-.012,.04)
+        for(let x=4.13;x<end;x+=.115)box(zinc,x,(floor+eave)/2,z,.017,eaveHeight-.012,.032)
       }
     }
   }
+  drainage(shell,eave,wings)
   cutting=false
   box(reveal,4.082,floor+2.12,exitZ,.04,.04,leaf)
   box(cream,4,floor+2.07,exitZ,.27,.06,leaf)

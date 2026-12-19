@@ -73,7 +73,10 @@ const roomTags=rooms.map((rects,i)=>{
   $('houseLabels').append(el);
   return {el,center:vector(settings.houseX+(a+c)/2,.51,settings.houseZ+(b+d)/2)};
 });
+$('terraceProject').onchange=()=>{showHouse();refresh()};
 function showHouse(){
+  for(const name of ['Перила террасы','Угловой диван','Стол на террасе'])
+    site.getObjectByName('Жилой дом').getObjectByName(name).visible=$('terraceProject').checked;
   const inside=active==='houseInside', above=active==='housePlan';
   sun.castShadow=!above && $('shadow').checked;
   $('housePanel').hidden=!houseModes.includes(active);
@@ -244,6 +247,7 @@ function setDoor(open){
 }
 $('swingDoor').onclick=()=>{setDoor(!doorOpen);refresh()};
 function terraceView(mode){
+  if(mode==='table')$('terraceProject').checked=true;
   showPitch(false);
   $('shopPanel').hidden=$('bathPanel').hidden=true;
   view(mode);
@@ -861,7 +865,7 @@ let saveTimer, toastTimer;
 function saveCamera(){
   clearTimeout(saveTimer);
   const flags=layerIds.reduce((bits,id,i)=>bits|($(id).checked<<i),canopyModes.indexOf($('carport').value)<<4);
-  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+($('plants').checked?'':'&plants=off')+($('textures').checked?'':'&textures=off')+(yardMask?'&yard='+yardMask:'')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
+  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('terraceProject').checked?'':'&terrace=bare')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+($('plants').checked?'':'&plants=off')+($('textures').checked?'':'&textures=off')+(yardMask?'&yard='+yardMask:'')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
 }
 function restoreCamera(){
   previousView=null;
@@ -878,6 +882,7 @@ function restoreCamera(){
   $('bbqVisible').checked=['open','full'].includes(saved?.bbq)||bbqModes.includes(saved?.mode);
   $('plants').checked=!saved?.hidePlants;
   $('textures').checked=!saved?.plain;
+  $('terraceProject').checked=!saved?.bareTerrace;
   $('paths').checked=!saved?.hidePaths;
   $('services').checked=!!saved?.nets;
   $('tubVisible').checked=!saved?.hideTub;

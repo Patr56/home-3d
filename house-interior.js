@@ -74,7 +74,7 @@ export function buildInterior(floor,entryZ,steel){
     }
     function finish(){
       for(const [color,pieces] of parts){
-        if(!materials.has(color))materials.set(color,color===glass?glazingMaterial(.13):new T.MeshStandardMaterial({color,roughness:.78}))
+        if(!materials.has(color))materials.set(color,color===glass?glazingMaterial(.18):new T.MeshStandardMaterial({color,roughness:.78}))
         const mesh=new T.Mesh(mergeGeometries(pieces),materials.get(color))
         mesh.name=name+' • '+color.toString(16)
         mesh.castShadow=mesh.receiveShadow=color!==glass

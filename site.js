@@ -1,3 +1,4 @@
+import {meter} from './exterior.js'
 import {hinge} from './yard-doors.js'
 import {flagstones} from './flagstone.js'
 import {planting} from './planting.js'
@@ -110,16 +111,16 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  // Measure from fence lines to outer corner trim and side boards, excluding roof overhang.
  const wcX=setback+D/2+.030, wcZ=d-s.toilet.sideSetback-W/2-.011
  wc.position.set(wcX,0,wcZ)
- const wood=0xc17a35, edge=0x875027, dark=0x493a31, rise=.13
+ const wood=0xb17a4b, edge=0x67343a, dark=0x302a2c, rise=.13
  const frontX=D/2
  box(wc,dark,0,0,D,.10,W,.07)
  wc.userData.threshold=[frontX,0]
- const halfLeaf=(W-.21)/2
+ const halfLeaf=.34, header=H-.39
  const wcDoor=hinge(wc,4,frontX+.032,-halfLeaf,1)
  box(wc,edge,-frontX+.02,0,.032,H-rise-.12,W-.01,(H-rise+.12)/2)
  for(const side of [-1,1])box(wc,edge,0,side*(W/2-.022),D,H-rise-.12,.03,(H-rise+.12)/2)
  for(let i=0;i<8;i++)box(wc,wood,(i+.5)*D/8-frontX,0,D/8-.005,.022,W-.055,.126)
- box(wcDoor,edge,-.026,halfLeaf,.032,H-rise-.14,2*halfLeaf,(H-rise+.12)/2)
+
  // Illustrative wood-clad bench and seat, with an open standing area.
  box(wc,wood,-.34,0,.44,.385,W-.082,.33)
  box(wc,0xe0b57c,-.34,0,.48,.037,W-.082,.54)
@@ -131,21 +132,65 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  box(wc,0xe0b57c,-.462,0,.18,.035,W-.11,1.52)
  box(wc,dark,.08,.455,.14,.12,.064,.83)
  box(wc,0xf3edda,.08,.384,.115,.115,.107,.82)
- const boards=[0xe09b48,0xda8f3a,0xd78b38,0xe39a41]
+ const boards=[0xb17a4b,0xb98555,0xad7549,0xc08d60]
  const pitch=(H-rise-.12)/16
  for(let i=0;i<16;i++){
   const y=.12+pitch*(i+.5)
-  for(const sign of [-1,1])box(wc,boards[i%4],0,sign*W/2,D,pitch-.005,.022,y)
-  box(wc,boards[i%4],-frontX,0,.022,pitch-.005,W,y)
-  box(wcDoor,boards[i%4],0,halfLeaf,.036,pitch-.005,2*halfLeaf,y)
+  for(const sign of [-1,1]){
+   box(wc,boards[i%4],0,sign*W/2,D,pitch-.004,.022,y)
+   const top=Math.min(header,.12+pitch*(i+1))
+   const bottom=.12+pitch*i
+   if(top>bottom+.004)box(wc,boards[i%4],frontX,sign*(W/2+halfLeaf)/2,.038,top-bottom-.004,W/2-halfLeaf,(top+bottom)/2)
+  }
+  box(wc,boards[i%4],-frontX,0,.022,pitch-.004,W,y)
  }
  for(const sign of [-1,1]){
-  for(const side of [-1,1])box(wc,edge,side*frontX,sign*(W/2-.022),.06,H-rise-.075,.06,(H-rise+.075)/2)
-  box(wc,wood,frontX+.018,sign*(W/2-.057),.055,H-.12,.088,(H+.12)/2)
+  for(const side of [-1,1]){
+   const h=side>0?H:H-rise
+   box(wc,edge,side*frontX,sign*(W/2-.022),.06,h-.075,.06,(h+.075)/2)
+  }
+  box(wc,edge,frontX+.035,sign*(halfLeaf+.034),.062,header-.08,.058,(header+.08)/2)
  }
- box(wc,wood,frontX,0,.055,rise,W,H-rise/2)
- for(const side of [-1,1])box(wcDoor,dark,side*.056,halfLeaf+.31,.05,.14,.035,1.05)
- for(const y of [.35,1.82])box(wcDoor,dark,.024,.065,.025,.048,.17,y)
+ // Three round vents cut through the board above the door.
+ const board=new T.Shape()
+ board.moveTo(-W/2,header);board.lineTo(W/2,header);board.lineTo(W/2,H);board.lineTo(-W/2,H);board.closePath()
+ for(const u of [-.26,0,.26]){
+   const hole=new T.Path()
+   hole.absarc(u,H-.182,.044,0,Math.PI*2,true)
+   board.holes.push(hole)
+ }
+ const vents=new T.Mesh(new T.ExtrudeGeometry(board,{depth:.036,bevelEnabled:false}).rotateY(Math.PI/2),new T.MeshStandardMaterial({color:wood}))
+ vents.name='Три отдушины'
+ vents.position.x=frontX-.018
+ vents.castShadow=vents.receiveShadow=true
+ wc.add(vents)
+ box(wc,edge,frontX+.035,0,.074,.054,2*halfLeaf+.18,header+.023)
+ box(wc,edge,frontX+.009,0,.06,.054,W,H-.027)
+ for(const y of [H-.11,H-.25])box(wc,0x875338,frontX+.019,0,.004,.004,W-.06,y)
+ const plank=2*halfLeaf/5
+ box(wcDoor,0x604129,-.021,halfLeaf,.024,header-.132,2*halfLeaf-.01,(header+.12)/2)
+ for(let i=0;i<5;i++){
+  box(wcDoor,boards[(2+i*3)%4],0,plank*(i+.5),.032,header-.132,plank-.004,(header+.12)/2)
+  for(let n=0;n<3;n++){
+   const knot=new T.Mesh(new T.SphereGeometry(.014,8,6),new T.MeshStandardMaterial({color:0x805436}))
+   knot.scale.set(.32,.68,1)
+   knot.position.set(.015,(.22+((17*i+31*n)%76)*.019),plank*(i+.5+.28*Math.sin(i+3*n)))
+   wcDoor.add(knot)
+  }
+ }
+ for(const y of [.37,header-.39]){
+  box(wcDoor,dark,.027,.121,.022,.053,.27,y)
+  box(wcDoor,dark,.026,0,.042,.084,.035,y)
+  box(wcDoor,dark,.028,.25,.021,.054,.054,y)
+  for(const u of [.05,.15,.25])box(wcDoor,0x82766c,.041,u,.009,.012,.012,y)
+ }
+ for(const side of [-1,1]){
+  box(wcDoor,dark,side*.063,.59,.024,.15,.021,.96)
+  for(const y of [.89,1.03])box(wcDoor,dark,side*.037,.59,.06,.02,.023,y)
+ }
+ box(wcDoor,0x766361,.045,.663,.04,.034,.138,.99)
+ box(wcDoor,0xc3ac87,.032,halfLeaf,.032,.144,.33,header-.205)
+ for(const u of [.2,.48])box(wcDoor,dark,.051,u,.007,.012,.012,header-.205)
  const angle=Math.atan(rise/D)
  for(const sign of [-1,1]){
   const gable=new T.BufferGeometry()
@@ -200,7 +245,9 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
   const u=.408*Math.sin(i*2.88),v=.41*Math.cos(i*13.4)
   box(bin,i%3?0x765034:0x998253,u,v,.052,.016,.028,height*.79-.21*(u*u+v*v)+.011)
  }
- const metal=0x65736f
+ meter(optional,box,w-5,d-.19,false)
+ meter(optional,box,n+nw+1.25,.2,true)
+ const metal=0x878b89
  const gateStart=v-postWidth/2, gateEnd=v+vw+postWidth/2
  const walkStart=p-postWidth/2, walkEnd=p+pw+postWidth/2
  const posts=new T.Group()
@@ -212,11 +259,26 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
   post.position.set(w,(f+.07)/2,z)
   post.castShadow=true
   posts.add(post)
+  const cap=new T.Mesh(new T.BoxGeometry(postWidth,.027,postWidth),new T.MeshStandardMaterial({color:0xbcbeb9}))
+  cap.position.y=(f+.07)/2+.0135
+  post.add(cap)
  }
- const lines=[]
- function fence(x1,z1,x2,z2,gate=false,side=0){
+ const lines=[],seen=new Set()
+ const uprights=new T.Group()
+ uprights.name='Стойки забора'
+ optional.add(uprights)
+ // Estimated span counts between fixed corners and gate jambs.
+ function upright(x,z){
+  const key=x.toFixed(4)+','+z.toFixed(4)
+  if(seen.has(key))return
+  seen.add(key)
+  box(uprights,metal,x,z,.06,f+.035,.06)
+  box(uprights,0x515754,x,z,.067,.024,.067,f+.047)
+  for(const y of [.15,f*.5,f-.1])box(uprights,0x636868,x,z,.065,.016,.065,y)
+ }
+ function fence(x1,z1,x2,z2,gate=false,side=0,spans=1){
   const L=Math.hypot(x2-x1,z2-z1),along=x1!==x2
-  const count=gate?1:Math.ceil(L/2.5)
+  const count=gate?1:spans
   const street=x1===w && x2===w
   const moving=side!==0
   const leaf=moving?new T.Group():optional
@@ -232,13 +294,19 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
   }
   for(let i=0;i<=count;i++){
    if(street && !gate && (i===0||i===count) && posts.children.some(post=>Math.abs(post.position.z-(i===0?z1:z2))<1e-6))continue
-   const size=street && gate?.035:.065
-   beam(i/count,f/2,size,f,size)
+   if(gate)beam(i/count,f/2,.035,f,.035)
+   else upright(x1+(x2-x1)*i/count,z1+(z2-z1)*i/count)
   }
-  for(const y of [.09,f-.04])beam(.5,y,L,gate?.055:.023,.035)
-  if(moving)
-    beam(.5,f*.465,L,.04,.032)
-  for(let i=0;i<L+f-.14;i+=.17){
+  for(const y of [.09,f-.04])beam(.5,y,L,gate?.045:.007,gate?.035:.007)
+  if(gate){
+   beam(.5,f*.465,L,.04,.032)
+   if(!moving){
+    const u=along?x2-.075:x1-.044,t=along?z1+.044:z2-.075
+    box(leaf,0x444443,u,t,along?.08:.044,.15,along?.044:.08,.94)
+    box(leaf,metal,u-.026,t-.026,along?.16:.06,.022,along?.06:.16,.966)
+   }
+  }
+  for(let i=0;i<L+f-.14;i+=.079){
    for(const side of [1,-1])for(const u of [Math.max(0,i-f+.14),Math.min(L,i)]){
     const t=u/L
     wire.push(x1+(x2-x1)*t-leaf.position.x,side===1?.09+i-u:f-.05-i+u,z1+(z2-z1)*t-pivot)
@@ -247,18 +315,23 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
   if(moving){
    const grid=new T.BufferGeometry()
    grid.setAttribute('position',new T.Float32BufferAttribute(wire,3))
-   leaf.add(new T.LineSegments(grid,new T.LineBasicMaterial({color:0x445652,transparent:true,opacity:.26})))
+   leaf.add(new T.LineSegments(grid,new T.LineBasicMaterial({color:0x596165,transparent:true,opacity:.27,depthWrite:false})))
   }
  }
- fence(0,0,0,d);fence(0,d,w,d);fence(0,0,n,0);fence(n,0,n+nw,0,true);fence(n+nw,0,w,0)
+ const run=(x,z,X,Z,count)=>fence(x,z,X,Z,false,0,count)
+ run(0,0,0,d,13)
+ run(0,d,w,d,12)
+ run(0,0,n-.03,0,9)
+ fence(n+.025,0,n+nw-.025,0,true)
+ run(n+nw+.03,0,w,0,3)
  // The measured vehicle opening is the clear span between the inner post faces.
- fence(w,0,w,Math.min(walkStart,gateStart))
+ run(w,0,w,Math.min(walkStart,gateStart),4)
  const betweenStart=Math.min(walkEnd,gateEnd),betweenEnd=Math.max(walkStart,gateStart)
  if(betweenEnd-betweenStart>1e-6)fence(w,betweenStart,w,betweenEnd)
  fence(w,p+.025,w,p+pw-.025,true)
  fence(w,v+.025,w,v+vw/2-.021,true,1)
  fence(w,v+vw/2+.021,w,v+vw-.025,true,-1)
- fence(w,Math.max(gateEnd,walkEnd),w,d)
+ run(w,Math.max(gateEnd,walkEnd),w,d,7)
  // Show the three openings even when the mesh is edge-on in plan view.
  for(const [u,t,b,l] of [[w,mid,.22,pw],[w,v+vw/2,.22,vw],[n+nw/2,0,nw,.22]]){
   const marker=new T.Mesh(new T.BoxGeometry(b,.05,l),new T.MeshBasicMaterial({color:0x168875}))
@@ -266,7 +339,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
   marker.name='Проём на плане'; marker.userData.estimated=true;dims.add(marker)
  }
  const mesh=new T.BufferGeometry();mesh.setAttribute('position',new T.Float32BufferAttribute(lines,3))
- optional.add(new T.LineSegments(mesh,new T.LineBasicMaterial({color:0x445652,transparent:true,opacity:.26})))
+ optional.add(new T.LineSegments(mesh,new T.LineBasicMaterial({color:0x596165,transparent:true,opacity:.27,depthWrite:false})))
  for(const [g,m] of batches)for(const [color,arr] of m){
   const obj=new T.Mesh(mergeGeometries(arr),new T.MeshStandardMaterial({color}))
   obj.castShadow=obj.receiveShadow=true;g.add(obj)

@@ -71,3 +71,11 @@ test('Стёкла прозрачны и движутся с дверьми и �
       assert.ok(panes.some(o=>o.parent===car.getObjectByName(name)))
   }
 })
+
+test('Трубостойки находятся внутри ограждения, за пределами проходов',()=>{
+  const north=bounds('Трубостойка у калитки соседей')
+  const south=bounds('Трубостойка у хозблока')
+  assert.ok(north.min.z>0 && north.max.z<1 && north.min.x>23.375)
+  assert.ok(south.min.z>32 && south.max.z<32.79 && south.max.x<27.1)
+  assert.ok(north.max.y>4 && south.max.y<2)
+})

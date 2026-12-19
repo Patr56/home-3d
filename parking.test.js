@@ -6,14 +6,14 @@ import {reach,setParking} from './parking.js'
 
 const site=buildSite()
 const bounds=name=>new Box3().setFromObject(site.getObjectByName(name),true)
-test('Парковка сохраняет дорожку и оставляет по 20 см по бокам',()=>{
+test('Парковка сохраняет дорожку и оставляет по 19,75 см по бокам',()=>{
   const {margin,centers,path,ramp}=setParking(site,2,.45)
   assert.equal(path,13.125)
   assert.ok(Math.abs(ramp-17.675)<.001)
-  assert.ok(Math.abs(margin-.2)<.001)
-  assert.ok(Math.abs(centers[1]-centers[0]-2.3)<.001)
+  assert.ok(Math.abs(margin-.1975)<.001)
+  assert.ok(Math.abs(centers[1]-centers[0]-2.3025)<.001)
   site.updateMatrixWorld()
-  assert.ok(Math.abs(bounds('Кроссовер 1').max.x-28.3)<.001)
+  assert.ok(Math.abs(bounds('Toyota RAV4 2022').max.x-28.3)<.001)
 })
 test('У калитки и ворот три столба, чистые проёмы 1 и 4 м',()=>{
   const posts=site.getObjectByName('Столбы въезда').children
@@ -37,7 +37,7 @@ test('Проекция двери растёт с углом, машины и с
   assert.equal(site.getObjectByName('Кроссовер 2').visible,false)
   assert.ok(site.getObjectByName('Багажник').rotation.z>1)
   setParking(site)
-  assert.equal(site.getObjectByName('Кроссовер 1').visible,false)
+  assert.equal(site.getObjectByName('Toyota RAV4 2022').visible,false)
   assert.equal(site.getObjectByName('Створка 1').rotation.y,0)
 })
 
@@ -78,4 +78,17 @@ test('Трубостойки находятся внутри ограждени�
   assert.ok(north.min.z>0 && north.max.z<1 && north.min.x>23.375)
   assert.ok(south.min.z>32 && south.max.z<32.79 && south.max.x<27.1)
   assert.ok(north.max.y>4 && south.max.y<2)
+})
+
+test('Один автомобиль — белая Toyota RAV4 с базой 2,69 м',()=>{
+  const {margin}=setParking(site,1)
+  assert.ok(Math.abs(margin-1.3475)<1e-6)
+  const car=site.getObjectByName('Toyota RAV4 2022')
+  const box=bounds(car.name)
+  assert.ok(Math.abs(box.max.y-box.min.y-1.685)<.0001)
+  const arches=car.children.filter(o=>o.name==='Расширитель арки')
+  assert.equal(arches.length,4)
+  const boxes=arches.map(o=>new Box3().setFromObject(o,true))
+  assert.ok(Math.abs(boxes[1].min.x-boxes[0].min.x-2.69)<.0001)
+  assert.ok(Math.abs(boxes[2].max.z-boxes[0].min.z-1.855)<.0001)
 })

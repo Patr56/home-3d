@@ -1,3 +1,4 @@
+import {details,rav4} from './rav4.js'
 import {glazingMaterial} from './glass.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -15,11 +16,13 @@ export function placement(wall,count,gap){
   const path=p+pw/2+settings.pathWidth/2
   const ramp=wall-settings.cabins.find(c=>c.ramp).ramp.run
   const mid=(path+ramp)/2
-  const margin=(ramp-path-count*width-(count===2?gap:0))/2
-  return {path,ramp,margin,centers:count===2?[mid-(width+gap)/2,mid+(width+gap)/2]:count?[mid]:[]}
+  const occupied=count===2?rav4.width+width+gap:count?rav4.width:0
+  const margin=(ramp-path-occupied)/2
+  const centers=count===2?[path+margin+rav4.width/2,ramp-margin-width/2]:count?[mid]:[]
+  return {path,ramp,margin,centers}
 }
 
-function vehicle(paint){
+function vehicle(paint,toyota=false){
   const car=new T.Group()
   const trim=0x252f35, glass=glazingMaterial(.32), silver=0xb6bdbe
   function part(parent,color,x,y,z,l,h,b,r=.02){
@@ -65,19 +68,22 @@ function vehicle(paint){
   car.add(wheel)
   part(car,paint,.56,1.585,0,2.77,.12,1.56,.06)
   part(car,trim,.29,1.647,0,1.62,.02,1.24)
-  part(car,trim,-2.278,.69,0,.032,.3,1.02).name='Решётка'
-  for(let i=-2;i<=2;i++)
-    part(car,0x526069,-2.295,.69+i*.049,0,.01,.014,.96,.004)
+  if(toyota)details(car,part,paint,trim,silver)
+  else {
+    part(car,trim,-2.278,.69,0,.032,.3,1.02).name='Решётка'
+    for(let i=-2;i<=2;i++)
+      part(car,0x526069,-2.295,.69+i*.049,0,.01,.014,.96,.004)
+  }
   const hatch=hinge('Багажник',1.96,1.55,0)
   pane(hatch,[[0,0,-.75],[0,0,.75],[.274,-.51,.79],[.274,-.51,-.79]])
   part(hatch,paint,.302,-.76,0,.06,.52,1.38)
   part(hatch,silver,.334,-.8,0,.012,.115,.48).name='Номер'
   for(const s of [-1,1]){
-    part(car,silver,.55,1.68,s*.66,2.35,.055,.05)
-    part(car,0xfff5cc,-2.261,.855,s*.68,.078,.12,.315).name='Фара'
-    part(car,0xb02d27,2.261,.87,s*.78,.078,.16,.16).name='Фонарь'
+    part(car,silver,.55,toyota?rav4.height-.0275:1.68,s*.66,2.35,.055,.05)
+    if(!toyota)part(car,0xfff5cc,-2.261,.855,s*.68,.078,.12,.315).name='Фара'
+    if(!toyota)part(car,0xb02d27,2.261,.87,s*.78,.078,.16,.16).name='Фонарь'
     part(car,trim,.24,1.31,s*.789,.095,.55,.033)
-    for(const x of [-1.46,1.46]){
+    if(!toyota)for(const x of [-1.46,1.46]){
       for(const [color,r,d] of [[0x232428,.356,.21],[silver,.235,.215],[trim,.158,.22],[silver,.079,.225]]){
         const tire=new T.Mesh(new T.CylinderGeometry(r,r,d,32),new T.MeshStandardMaterial({color}))
         tire.rotation.x=Math.PI/2
@@ -91,11 +97,12 @@ function vehicle(paint){
     pane(door,[[0,1.04,-s*.015],[1,1.04,-s*.015],[1,1.55,-s*.11],[.07,1.55,-s*.11]])
     pane(car,[[-1.42,1.04,s*.82],[-.88,1.04,s*.87],[-.81,1.55,s*.775]])
     pane(car,[[.13,1.04,s*.87],[2.23,1.04,s*.79],[1.96,1.55,s*.75],[.13,1.55,s*.775]])
-    part(car,trim,-1.115,1.295,s*.79,.84,.072,.077).rotation.z=.696
+    part(car,trim,-1.115,1.295,s*.79,toyota?.898:.84,.072,.077).rotation.z=.696
     part(car,trim,2.095,1.295,s*.77,.075,.6,.083).rotation.z=.49
     part(car,trim,1.54,1.29,s*.795,.073,.53,.065).rotation.x=-s*.13
     part(door,trim,1,1.29,-s*.044,.045,.53,.05).rotation.x=-s*.18
     part(door,silver,.86,.961,s*.041,.18,.036,.012)
+    if(toyota)part(door,paint,.125,1.107,s*.114,.168,.075,.15,.035)
     part(door,trim,.125,1.09,s*.105,.165,.103,.17)
     part(car,silver,1.04,.96,s*.881,.18,.035,.02)
   }
@@ -105,7 +112,7 @@ function vehicle(paint){
 export function addParking(root,canopy){
   const cars=new T.Group()
   cars.name='Парковка'
-  cars.add(vehicle(0xece9df),vehicle(0x386487))
+  cars.add(vehicle(0xfafafa,true),vehicle(0x386487))
   cars.position.x=canopy.position.x-1
   root.add(cars)
   setParking(root)
@@ -117,7 +124,7 @@ export function setParking(root,count=0,gap=.45,doors=0,hatch=false,gate=false,d
   const layout=placement(canopy.position.z+settings.carport.width/2,count,gap)
   const cars=root.getObjectByName('Парковка')
   cars.children.forEach((car,i)=>{
-    car.name='Кроссовер '+(i+1)
+    car.name=i===0?'Toyota RAV4 2022':'Кроссовер 2'
     car.visible=i<count
     car.position.z=layout.centers[i]??0
     car.getObjectByName('Багажник').rotation.z=hatch?1.52:0

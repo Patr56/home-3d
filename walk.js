@@ -42,6 +42,8 @@ export function obstacles(site){
   }
   // The toilet seat is below all three horizontal slices.
   if(site.getObjectByName('assumptions').visible){
+    const tap=s.irrigation.tap
+    segment(tap.x,tap.z,tap.x-.21,tap.z)
     // Leave the two aisles and the spaces at both ends of each island free.
     const gh=s.greenhouses,bed=gh.beds
     for(const id of [1,2]){

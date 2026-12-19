@@ -11,7 +11,7 @@ import {bathLayouts,defaultBath} from './bath-layouts.js'
 import { defaultLayout, layoutSpec, workshop } from './workshop.js'
 import { carport } from './carport.js'
 import { cabin } from './cabin.js'
-import { buildHatch } from './utilities.js'
+import { buildHatch, irrigation } from './utilities.js'
 import { greenhouse } from './greenhouse.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -373,6 +373,10 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
   label(spec.name,w-offset-(spec.septic?3.8:3.2),hz,.6)
   if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
  }
+ optional.add(irrigation(s.irrigation))
+ const {lid:wellLid}=s.irrigation
+ label('≈ Кессон',wellLid.x,wellLid.z,.68)
+ if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
  optional.add(flagstones())
  root.add(barbecue(),planting())
  const sauna=placedBath(choice)

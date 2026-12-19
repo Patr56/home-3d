@@ -31,3 +31,52 @@ export function buildHatch({diameter, name, septic}) {
   }
   return group
 }
+
+// Visible yard fittings only. The lid is an estimate, not a buried tank model.
+export function irrigation({tap,lid}){
+  const root=new T.Group()
+  root.name='Полив и кессон'
+  const cover=buildHatch({name:'Крышка кессона',diameter:lid.diameter})
+  cover.position.set(lid.x,0,lid.z)
+  const pipe=new T.Group()
+  pipe.name='Кран полива'
+  pipe.position.set(tap.x,0,tap.z)
+  const barrels=new T.Group()
+  barrels.name='Бочки у крана'
+  barrels.visible=false // The base export includes the proposed workshop.
+  root.add(cover,pipe,barrels)
+  const materials=new Map()
+  function cylinder(g,color,r,length,x,y,z,axis='y'){
+    if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.59,metalness:.18}))
+    const part=new T.Mesh(new T.CylinderGeometry(r,r,length,32),materials.get(color))
+    if(axis==='x')part.rotation.z=Math.PI/2
+    if(axis==='z')part.rotation.x=Math.PI/2
+    part.position.set(x,y,z)
+    part.castShadow=part.receiveShadow=true
+    g.add(part)
+  }
+  const h=tap.height,body=0x8c917b,brass=0x977448
+  cylinder(pipe,body,.018,h,0,h/2,0)
+  cylinder(pipe,body,.017,.19,-.095,h,0,'x')
+  cylinder(pipe,body,.023,.042,0,h-.006,0)
+  cylinder(pipe,brass,.021,.063,-.192,h,0,'x')
+  cylinder(pipe,brass,.014,.052,-.212,h-.026,0)
+  cylinder(pipe,0x444442,.015,.013,-.212,h-.052,0)
+  cylinder(pipe,brass,.009,.025,-.18,h+.025,0)
+  cylinder(pipe,0x444442,.008,.072,-.18,h+.04,0,'z')
+  for(const [x,z,rust] of [[18.42,26.72],[18.36,27.50],[17.45,27.44],[17.45,26.72,true]]){
+    const c=rust?0x9b6239:0x96a6a7,edge=rust?0x663d29:0x718189
+    cylinder(barrels,c,.292,.82,x,.41,z)
+    for(const level of [.018,.275,.55,.813])
+      cylinder(barrels,edge,.299,.019,x,level,z)
+    cylinder(barrels,0x465152,.279,.006,x,.823,z)
+  }
+  return root
+}
+
+export function verandaOverlap(studio,{along,room,width,porch},lid){
+  if(!along)return false
+  const dx=Math.max(0,studio.position.x-room-lid.x,lid.x-studio.position.x)
+  const dz=Math.max(0,studio.position.z-width-porch-lid.z,lid.z-studio.position.z+width)
+  return Math.hypot(dx,dz)<lid.diameter/2
+}

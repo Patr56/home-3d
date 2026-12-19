@@ -1,3 +1,4 @@
+import {verandaOverlap} from './utilities.js';
 import {setYardDoors,nearbyDoor} from './yard-doors.js';
 import {walking} from './walk.js';
 import {finishes} from './finishes.js';
@@ -642,6 +643,8 @@ bindPitch(()=>{
 function showStudio(){
   const studio=site.getObjectByName('Мастерская');
   studio.visible=$('studioVisible').checked;
+  site.getObjectByName('Бочки у крана').visible=!studio.visible;
+  $('wellConflict').hidden=!verandaOverlap(studio,layoutSpec(layout),settings.irrigation.lid);
   studio.getObjectByName('Крыша и съёмные стены').visible=active!=='interior';
   studio.getObjectByName('Открытая дверь в разрезе').visible=active==='interior';
   $('inside').setAttribute('aria-pressed',active==='interior');

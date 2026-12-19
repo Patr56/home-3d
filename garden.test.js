@@ -42,3 +42,20 @@ test('К барбекю, мастерской и бане ведёт плитн�
   assert.ok(bounds.min.z>19.04 && bounds.min.z<19.22)
   assert.ok(bounds.max.z<21.45 && bounds.max.z>21.27)
 })
+
+import {irrigation,verandaOverlap} from './utilities.js'
+import {settings} from './settings.js'
+import survey from './survey.json' with {type:'json'}
+test('Крышка за краном справа, до бочек. Проверка пересечения с верандой',()=>{
+  const {tap,lid}=settings.irrigation
+  const g=irrigation(settings.irrigation)
+  const barrels=new Box3().setFromObject(g.getObjectByName('Бочки у крана'))
+  assert.ok(lid.x<tap.x && lid.z>tap.z && lid.z+lid.diameter/2<barrels.min.z)
+  assert.ok(Math.hypot(tap.x-.21-lid.x,tap.z-lid.z)>lid.diameter/2)
+  const cabin=settings.cabins[0]
+  const studio={position:{x:survey.width-cabin.setback-cabin.width-settings.workshop.gap,z:survey.depth-settings.workshop.setback}}
+  for(const size of Object.keys(sizes))for(const side of ['front','end']){
+    const hit=verandaOverlap(studio,layoutSpec(size+'-'+side),lid)
+    assert.equal(hit,side==='front' && size!=='3x6')
+  }
+})

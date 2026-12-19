@@ -225,3 +225,4 @@ body:not(.evening) .brand{background:#f8faf4ed;padding-right:12px;border-radius:
 #yardAction[hidden]{display:none}
 @media(pointer:fine){#yardAction:after{content:'E';padding:1px 5px;border:1px solid #fff8;border-radius:5px}}
 @media(max-height:500px){#yardAction{top:55%}}
+#wellConflict{margin:8px 0 0;padding:7px 9px;border-radius:8px;background:#ffedcf;color:#73370f;font-size:13px}

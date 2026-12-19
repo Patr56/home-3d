@@ -3,7 +3,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Домик Лайт 3 м. Local X follows the ridge. Dimensions include the timber base.
-export function greenhouse({width,length,height,wall,beds},index=0) {
+export function greenhouse({width,length,height,wall,beds,setback},index=0) {
   const g=new T.Group()
   const a=length/2,b=width/2,t=.025
   const frames=[],sheets=[],base=[]
@@ -37,6 +37,8 @@ export function greenhouse({width,length,height,wall,beds},index=0) {
     const id=8<<(index*2+(s<0?1:0))
     threshold(g,id,s*a,0,'Теплица '+(index+1))
     const leaf=hinge(g,id,s*(a+.012),s*.44,-1)
+    // Keep the rear leaf clear of the fence, including its frame.
+    if(s<0)leaf.userData.swing=-Math.asin(Math.min(1,(setback-.06)/.88))
     const rails=[],hardware=[]
     bar(x,.17,0,t,t,width)
     for(const side of [-1,1]){

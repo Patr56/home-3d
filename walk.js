@@ -14,13 +14,14 @@ export const starts={
   terrace:[s.houseX+6.48,lane,1,0],
   home:[s.houseX+.2,s.houseZ+4.4,1,0],
   garden:[7.35,19.65,-.32,1],
-  green1:[7.05,s.greenhouses.startZ+s.greenhouses.width/2,-1,0],
-  green2:[7.05,s.greenhouses.startZ+s.greenhouses.width*1.5+s.greenhouses.gap,-1,0],
+  green1:[s.greenhouses.setback+s.greenhouses.length+1.455,s.greenhouses.startZ+s.greenhouses.width/2,-1,0],
+  green2:[s.greenhouses.setback+s.greenhouses.length+1.455,s.greenhouses.startZ+s.greenhouses.width*1.5+s.greenhouses.gap,-1,0],
   workshop:[20.22,22.94,0,1],
   bath:[22.97,7.36,1,-.28],
   shed6:[25.55,26.787,1,0],
   shed5:[25.61,17.92,0,1],
-  toilet:[4.33,30.681,-1,0]
+  toilet:[s.toilet.setback+s.toilet.depth+1.56,survey.depth-s.toilet.sideSetback-s.toilet.width/2-.011,-1,0],
+  compost:[s.compost.x+2.7,s.compost.z-.36,-1,.13]
 }
 
 // Slice visible geometry at torso and rail heights, then bucket the segments
@@ -168,7 +169,7 @@ export function walking({site,layout,camera,canvas,saved,render,save,exit}){
     }
     p.set(x,eye+ground(x,z,site,layout),z)
     yaw=Math.atan2(dx,-dz)
-    pitch=['toilet','shed6','shed5','green1','green2','bath','art','workshop'].includes(id)?-.37:-.07
+    pitch=['compost','toilet','shed6','shed5','green1','green2','bath','art','workshop'].includes(id)?-.37:-.07
     places.value=''
     draw()
   }

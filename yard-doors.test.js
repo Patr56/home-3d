@@ -30,7 +30,7 @@ for(const [name,id,distance,level] of [['shed6',1,2.38,.25],['shed5',2,1.81,.25]
   })
 }
 
-import {Vector3} from 'three'
+import {Box3,Vector3} from 'three'
 import {layoutSpec} from './workshop.js'
 for(const [i,layout] of ['4x8-front','4x8-end','3x6-front','3x6-end','4x6-end','4x6-front'].entries()){
   const bath=['garden','original','family','compact','guests','family'][i]
@@ -50,6 +50,19 @@ for(const [i,layout] of ['4x8-front','4x8-end','3x6-front','3x6-end','4x6-end','
         const cross=id===1024||id<128||id===128&&!layoutSpec(layout).along
         const sign=id<128 && x>0?-1:1
         const dx=cross?sign:0,dz=cross?0:sign
+        if(id===16||id===64){
+          // Approach the partly opened rear door along the narrow fence lane.
+          const leaf=unit.children.find(o=>o.userData.yardDoor===id)
+          assert.ok(new Box3().setFromObject(leaf,true).min.x>.035)
+          const p={x:.4,z:point.z+.82}
+          assert.ok(!open(p.x,p.z))
+          assert.equal(nearbyDoor(scene,p)?.id,id)
+          advance(p,0,-.62,open)
+          advance(p,point.x+.48-.4,0,open)
+          advance(p,0,-.2,open)
+          assert.ok(Math.hypot(p.x-point.x-.48,p.z-point.z)<.001)
+          continue
+        }
         const p={x:point.x-1.10*dx,z:point.z-1.10*dz}
         assert.equal(nearbyDoor(scene,p)?.id,id)
         advance(p,1.58*dx,1.58*dz,open)

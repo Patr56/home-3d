@@ -224,7 +224,7 @@ function showBBQ(){
   $('bbqAbove').setAttribute('aria-pressed',active==='bbqPlan');
   $('bbqNote').textContent=conflict?
     'Площадка скрыта. До мастерской 4 × 8 м с торцевой верандой здесь меньше 5 м.':
-    active==='bbqPlan'?'Зазоры от краёв оборудования до габаритов построек. До теплицы чуть больше 5 м. Нужен замер.':
+    active==='bbqPlan'?'Зазоры от краёв оборудования до габаритов построек. Расстояния нужно проверить на месте.':
     'Мангал и тандыр на открытой площадке. Стол и угловой диван на террасе дома.';
 }
 function bbqView(mode){
@@ -263,7 +263,7 @@ $('walkPlace').addEventListener('change',()=>{
   if(['art','workshop'].includes(place)&&!$('studioVisible').checked){
     $('studioVisible').checked=true;showStudio();refresh();
   }
-  if(['shed6','shed5','toilet','green1','green2'].includes($('walkPlace').value) && !$('assumptions').checked){
+  if(['shed6','shed5','toilet','compost','green1','green2'].includes($('walkPlace').value) && !$('assumptions').checked){
     $('assumptions').checked=site.getObjectByName('assumptions').visible=true;
     refresh();
   }
@@ -417,7 +417,7 @@ function view(mode,saved){
   if(camera===plan){
     const margin=housePlan && !narrow && w>1130?210:0;
     const inset=margin?85:h<540?86:160;
-    const scale=mode==='walkPlan'?Math.min(w/10.8,Math.max(h*.58,h-178)/13.6):mode==='parking'?Math.min((w-(narrow?16:345))/10.8,Math.max(h*.31,h-(narrow?485:175))/8.35):housePlan?Math.min((w-margin-(narrow?26:92))/(landscape?14.9:12.9),Math.max(h*.42,h-inset-(h<540?65:105))/(landscape?12.4:15)):
+    const scale=mode==='walkPlan'?Math.min(w/10.8,Math.max(h*.58,h-178)/14.9):mode==='parking'?Math.min((w-(narrow?16:345))/10.8,Math.max(h*.31,h-(narrow?485:175))/8.35):housePlan?Math.min((w-margin-(narrow?26:92))/(landscape?14.9:12.9),Math.max(h*.42,h-inset-(h<540?65:105))/(landscape?12.4:15)):
       bbqPlan?Math.min((w-(narrow?15:180))/19.5,Math.max(h*.4,h-(narrow?195:165))/14):floorPlan?Math.min(available/9.85,Math.max(h*.36,h-(narrow?440:246))/6.22):
       Math.min(w*usableWidth/35,h*usableHeight/37);
     if(mode==='parking'){
@@ -767,7 +767,7 @@ function lighting(){
 $('evening').onchange=()=>{lighting();refresh()};
 for(const button of document.querySelectorAll('[data-walk]')){
   button.onclick=()=>{
-    const [x,z]=button.dataset.walk==='sheds'?[24.75,22.17]:[4.9,25.02];
+    const [x,z]=button.dataset.walk==='sheds'?[24.75,22.17]:[4.9,25.55];
     $('paths').checked=$('assumptions').checked=site.getObjectByName('assumptions').visible=true;
     $('dimensions').checked=$('services').checked=false;
     showPitch(false);

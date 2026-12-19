@@ -33,3 +33,13 @@ test('Перила, стены, машины и закрытая дверь ос
   assert.ok(withCars(14.9,12.85))
   assert.ok(withCars(23.74,14.25))
 })
+
+test('Компостер стоит южнее туалета, стенки останавливают пешехода',()=>{
+  const bin=site.getObjectByName('Компостер')
+  const wc=site.getObjectByName('Уличный туалет')
+  assert.ok(bin.position.z-wc.position.z>1.1)
+  assert.ok(Math.abs(bin.position.x-wc.position.x)<.1)
+  const p={x:bin.position.x+1.5,z:bin.position.z}
+  advance(p,-2,0,blocked)
+  assert.ok(p.x>bin.position.x+.5 && p.x<bin.position.x+.8)
+})

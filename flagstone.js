@@ -15,17 +15,17 @@ export function run(out,points,n,spur=false){
 export function walks(){
   const gh=s.greenhouses, end=gh.setback+gh.length
   const first=gh.startZ+gh.width/2, second=first+gh.width+gh.gap
-  const wc=survey.depth-s.toilet.setback-s.toilet.width/2-.011
+  const wc=survey.depth-s.toilet.sideSetback-s.toilet.width/2-.011
   const [shed,store]=s.cabins
   const door=survey.depth-shed.sideSetback-shed.length/2+shed.doorX
   const rampX=survey.width-store.setback-store.length/2-store.doorX-store.ramp.width/2
   const rampZ=survey.depth-shed.sideSetback-shed.length-store.gap-store.width
   const out=[]
   const g1=[end+1.04,first],g2=[end+1.04,second]
-  run(out,[[7.67,s.houseZ+7+s.apron+.34],[7.38,20.36],g1],5)
-  run(out,[g1,[6.96,23.61],[7.07,24.62],[6.71,26.36],g2],9,true)
+  run(out,[[7.67,s.houseZ+7+s.apron+.34],[6.91,20.16],g1],4)
+  run(out,[g1,[6.14,22.35],[6.05,23.96],[5.87,25.24],g2],9,true)
   for(const g of [g1,g2])run(out,[g,[end+.40,g[1]]],1,true)
-  run(out,[g2,[6.35,28.68],[5.41,30.01],[4.39,30.52],[s.toilet.setback+s.toilet.depth+.52,wc]],9,true)
+  run(out,[g2,[5.72,27.68],[4.94,29.24],[4.41,29.74],[s.toilet.setback+s.toilet.depth+.46,wc]],8,true)
   const fork=[23.16,rampZ-.82]
   run(out,[[s.houseX+7+s.terraceApron+.34,18.01],[21.94,18.22],fork],4)
   run(out,[fork,[23.82,18.02],[rampX-.32,rampZ-.82]],2,true)

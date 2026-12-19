@@ -5,9 +5,10 @@ export const settings = {
   houseX: 10.78, houseZ: 11.04, apron: 1, terraceApron: 2.5, fill: 0.5,
   // 30.5 − 22.375 − 1/2 − 1.25/2 = 7 м до внешнего края бордюра.
   pedestrian: [12,1], vehicle: [13.065,4], neighbour: [22.375,1],
-  greenhouses: { width: 2.98, length: 4.025, height: 2.61, wall: 1.75, setback: 1.57, startZ: 20.45, gap: 2.5,
+  greenhouses: { width: 2.98, length: 4.025, height: 2.61, wall: 1.75, setback: .77, startZ: 19.20, gap: 2.5,
     beds: { height: .20, side: .55, middle: .62, endGap: .62 } },
-  toilet: { setback: 1.57, width: 1.05, depth: 1.2, height: 2.25 },
+  compost: {size: 1, height: 1, x: 2.57, z: 31.49},
+  toilet: { setback: 1.97, sideSetback: 2.37, width: 1.05, depth: 1.2, height: 2.25 },
   // Отступ первого блока от южной границы, затем зазор между стенами.
   cabins: [
     {length: 6, width: 2.4, setback: 1, sideSetback: 3, alongFence: true, wallHeight: 2.15, rise: .24, endLamp: 1, doorX: 0, windows: [-1.76,1.76]},

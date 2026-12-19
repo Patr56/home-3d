@@ -108,7 +108,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  optional.add(wc)
  const {setback,width:W,depth:D,height:H}=s.toilet
  // Measure from fence lines to outer corner trim and side boards, excluding roof overhang.
- const wcX=setback+D/2+.030, wcZ=d-setback-W/2-.011
+ const wcX=setback+D/2+.030, wcZ=d-s.toilet.sideSetback-W/2-.011
  wc.position.set(wcX,0,wcZ)
  const wood=0xc17a35, edge=0x875027, dark=0x493a31, rise=.13
  const frontX=D/2
@@ -161,6 +161,45 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  lid.position.y=H-rise/2+.025
  lid.castShadow=lid.receiveShadow=true
  wc.add(lid)
+ // Ribbed galvanised compost bin, on the south side of the WC.
+ const bin=new T.Group()
+ bin.name='Компостер'
+ const {size,height}=s.compost, binHalf=size/2
+ bin.position.set(s.compost.x,0,s.compost.z)
+ optional.add(bin)
+ const zinc=0xa9b8bf, rim=0x76888f
+ for(const sign of [-1,1]){
+  for(const side of [-1,1])
+   box(bin,rim,sign*(binHalf-.023),side*(binHalf-.023),.046,height,.046)
+  for(const along of [false,true]){
+   function strip(color,offset,span,h,t,y){
+    const u=sign*(binHalf-offset)
+    box(bin,color,along?0:u,along?u:0,along?span:t,h,along?t:span,y)
+   }
+   strip(zinc,.029,size-.085,height-.02,.012,height/2)
+   for(let i=0;i<8;i++){
+    const y=height*(i+.5)/8
+    strip(0xb9c6ca,.016,size-.09,.038,.016,y)
+   }
+   for(const y of [.018,height/2,height-.018])
+    strip(rim,.021,size-.092,.036,.042,y)
+  }
+ }
+ // Uneven fill, recessed beneath the folded steel rim.
+ const soil=new T.PlaneGeometry(size-.065,size-.065,16,16).rotateX(-Math.PI/2)
+ const pos=soil.attributes.position
+ for(let i=0;i<pos.count;i++){
+  const u=pos.getX(i),v=pos.getZ(i)
+  pos.setY(i,height*.79-.21*(u*u+v*v)+.024*Math.sin(i*37.31))
+ }
+ soil.computeVertexNormals()
+ const fill=new T.Mesh(soil,new T.MeshStandardMaterial({color:0x58402c,roughness:1,flatShading:true}))
+ fill.receiveShadow=true
+ bin.add(fill)
+ for(let i=0;i<28;i++){
+  const u=.408*Math.sin(i*2.88),v=.41*Math.cos(i*13.4)
+  box(bin,i%3?0x765034:0x998253,u,v,.052,.016,.028,height*.79-.21*(u*u+v*v)+.011)
+ }
  const metal=0x65736f
  const gateStart=v-postWidth/2, gateEnd=v+vw+postWidth/2
  const walkStart=p-postWidth/2, walkEnd=p+pw+postWidth/2
@@ -245,6 +284,8 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  }
  label('≈ '+w.toFixed(1)+' м',w/2,d);label('≈ '+d.toFixed(1)+' м',0,d/2)
  label('Отмостка '+a+' м',x,z+7+a,.75)
+ label('Компостер',s.compost.x,s.compost.z,height+.33)
+ if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
  label('Туалет',wcX,wcZ,H+.55)
  dims.children.at(-1)?.isSprite && (dims.children.at(-1).userData.estimated=true)
  for(const spec of s.utilities){

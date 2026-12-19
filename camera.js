@@ -1,6 +1,9 @@
 // Keep old camera links readable. The optional pitch is in degrees.
 const modes = ['overview','walk','house','houseInside','parking','walkPlan','housePlan','terrace','table','plan','carport','workshop','interior','bath','bathInside','bathPlan','bbq','bbqPlan']
 const key = 'home-3d-camera-v1'
+// A bare URL always starts with this layout. A shared or refreshed URL carries its own state.
+const initialView = '#view=overview,54.067241,29.736498,10.855303,25.9,0.85,15.4,1,6'
+  + '&shop=4x8-front-off&pitch=5.7&bath=off&paths=off&plants=off&park=1,45,0,0,1,60'
 
 export function encodeView(mode, camera, target, layers, pitch, shop, hideBath=false, choice='original', bbq='off',doorOpen=true,closedRooms=[]) {
   const values = [...camera.position.toArray(), ...target.toArray(), camera.zoom]
@@ -10,7 +13,7 @@ export function encodeView(mode, camera, target, layers, pitch, shop, hideBath=f
 export function readView() {
   let stored = ''
   try { stored = localStorage.getItem(key) || '' } catch {}
-  const [hash,...extras] = (location.hash || stored).split('&')
+  const [hash,...extras] = (location.hash || initialView).split('&')
   const params=new URLSearchParams(extras.join('&'))
   const last=new URLSearchParams(stored.split('&').slice(1).join('&'))
   const pitch=Number(params.get('pitch') ?? last.get('pitch'))

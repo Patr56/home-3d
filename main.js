@@ -1,3 +1,4 @@
+import {treeConflicts} from './orchard.js';
 import {verandaOverlap} from './utilities.js';
 import {setYardDoors,nearbyDoor} from './yard-doors.js';
 import {walking} from './walk.js';
@@ -150,9 +151,20 @@ function changeBath(id){
   $('bathLabels').append(el);
   bathTags.push({el,name:'Дровник',center:vector(-1.12,.3,3.46)});
 }
+function showOrchard(){
+  const on=$('orchard').checked;
+  site.getObjectByName('Существующие посадки').visible=on;
+  const hits=treeConflicts(site.getObjectByName('Баня'),bathLayouts[choice],site.getObjectByName('Мастерская'),layoutSpec(layout));
+  site.getObjectByName('Саженец у септика').visible=!hits.includes('баня');
+  const note=$('plantConflicts');
+  note.hidden=!on||!hits.length;
+  note.textContent=hits.includes('баня')?'По видео саженец у септика попадает под баню. Скрыт, пока баня включена.':'Возможное пересечение с деревьями — '+hits.join(', ')+'.';
+}
+$('orchard').onchange=()=>{showOrchard();refresh()};
 function showBath(){
   const unit=site.getObjectByName('Баня');
   unit.visible=$('bathVisible').checked;
+  showOrchard();
   site.getObjectByName('Купель').visible=unit.visible && $('tubVisible').checked;
   unit.getObjectByName('Верх бани').visible=!['bathInside','bathPlan'].includes(active);
   $('bathLabels').hidden=!unit.visible||active!=='bathPlan';
@@ -643,6 +655,7 @@ bindPitch(()=>{
 function showStudio(){
   const studio=site.getObjectByName('Мастерская');
   studio.visible=$('studioVisible').checked;
+  showOrchard();
   site.getObjectByName('Бочки у крана').visible=!studio.visible;
   $('wellConflict').hidden=!verandaOverlap(studio,layoutSpec(layout),settings.irrigation.lid);
   studio.getObjectByName('Крыша и съёмные стены').visible=active!=='interior';
@@ -867,7 +880,7 @@ let saveTimer, toastTimer;
 function saveCamera(){
   clearTimeout(saveTimer);
   const flags=layerIds.reduce((bits,id,i)=>bits|($(id).checked<<i),canopyModes.indexOf($('carport').value)<<4);
-  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('terraceProject').checked?'':'&terrace=bare')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+($('plants').checked?'':'&plants=off')+($('textures').checked?'':'&textures=off')+(yardMask?'&yard='+yardMask:'')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
+  return saveView(encodeView(active,camera,controls.target,flags,pitch(),layout+($('studioVisible').checked?'':'-off'),!$('bathVisible').checked,choice,$('bbqVisible').checked?'full':'off',doorOpen,[...closedRooms])+($('tubVisible').checked?'':'&tub=off')+($('terraceProject').checked?'':'&terrace=bare')+($('paths').checked?'':'&paths=off')+($('services').checked?'&nets=on':'')+($('orchard').checked?'':'&orchard=off')+($('plants').checked?'':'&plants=off')+($('textures').checked?'':'&textures=off')+(yardMask?'&yard='+yardMask:'')+'&park='+parkingState()+(pressed('moveTable')?'&table=side':''));
 }
 function restoreCamera(){
   previousView=null;
@@ -882,6 +895,7 @@ function restoreCamera(){
   changeStudio(Object.hasOwn(sizes,size) && ['front','end'].includes(side)?size+'-'+side:defaultLayout);
   $('shopPanel').hidden=!$('studioVisible').checked || !['workshop','interior'].includes(saved?.mode);
   $('bbqVisible').checked=['open','full'].includes(saved?.bbq)||bbqModes.includes(saved?.mode);
+  $('orchard').checked=!saved?.hideOrchard;
   $('plants').checked=!saved?.hidePlants;
   $('textures').checked=!saved?.plain;
   $('terraceProject').checked=!saved?.bareTerrace;

@@ -1,3 +1,4 @@
+import {beds} from './orchard.js'
 import * as T from 'three'
 import {bathLayouts} from './bath-layouts.js'
 import {settings as s} from './settings.js'
@@ -40,6 +41,15 @@ export function obstacles(site){
         cells.get(key).push(edge)
       }
   }
+  if(site.getObjectByName('Существующие посадки')?.visible){
+    for(const {x,z,length,width} of beds){
+      for(const sign of [-1,1]){
+        const u=x+sign*length/2,v=z+sign*width/2
+        segment(x-length/2,v,x+length/2,v)
+        segment(u,z-width/2,u,z+width/2)
+      }
+    }
+  }
   // The toilet seat is below all three horizontal slices.
   if(site.getObjectByName('assumptions').visible){
     const tap=s.irrigation.tap
@@ -61,7 +71,7 @@ export function obstacles(site){
   }
   const points=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
   site.traverseVisible(obj=>{
-    if(!obj.isMesh || obj.userData.exterior)return
+    if(!obj.isMesh || obj.userData.foliage || obj.userData.exterior)return
     const {index,attributes:{position}}=obj.geometry
     for(let i=0;i<(index||position).count;i+=3){
       for(let k=0;k<3;k++)points[k].fromBufferAttribute(position,index?index.getX(i+k):i+k).applyMatrix4(obj.matrixWorld)

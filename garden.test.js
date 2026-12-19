@@ -66,3 +66,25 @@ test('Крышка за краном слева, до бочек. Проверк
     assert.equal(hit,side==='front' && size!=='3x6')
   }
 })
+
+import {beds,treeConflicts} from './orchard.js'
+import {walks} from './flagstone.js'
+test('Грядки оставляют свободный проход к теплицам и друг к другу',()=>{
+  for(const b of beds){
+    for(const p of walks())
+      assert.ok(Math.abs(b.x-p.x)>b.length/2+.3 || Math.abs(b.z-p.z)>b.width/2+.3)
+    for(const c of beds)if(c!==b)
+      assert.ok(Math.abs(c.x-b.x)>(c.length+b.length)/2+.45 || Math.abs(c.z-b.z)>(c.width+b.width)/2+.45)
+  }
+})
+test('Контуры бани и мастерской проверяются по стволам, с учётом видимости',()=>{
+  const studio={visible:true,position:{x:24.7,z:survey.depth-settings.workshop.setback}}
+  for(const spec of Object.values(bathLayouts)){
+    const bath={visible:true,position:{x:survey.width-settings.bath.streetGap,z:settings.bath.northGap+(7-spec.length)/2}}
+    for(const size of Object.keys(sizes))for(const side of ['front','end']){
+      const shop=layoutSpec(size+'-'+side)
+      assert.deepEqual(treeConflicts(bath,spec,studio,shop),['баня'])
+      assert.deepEqual(treeConflicts({...bath,visible:false},spec,studio,shop),[])
+    }
+  }
+})

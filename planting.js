@@ -4,27 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 export function planting(){
   const root=new T.Group()
   root.name='Озеленение и подсветка'
-  let seed=3187
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  const sets=new Map()
-  function part(c,g,x,y,z){
-    if(!sets.has(c))sets.set(c,[])
-    sets.get(c).push(g.translate(x,y,z))
-  }
-  function branch(x,y,z,X,Y,Z,r){
-    const v=new T.Vector3(X-x,Y-y,Z-z)
-    const rotation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize())
-    part(0x75503b,new T.CylinderGeometry(r*.56,r,v.length(),7).toNonIndexed().applyQuaternion(rotation),(x+X)/2,(y+Y)/2,(z+Z)/2)
-  }
-  function foliage(x,y,z,r,palette,count,stretch){
-    for(let i=0;i<count;i++){
-      const a=i*2.39996, h=rand()*.95,t=r*Math.sqrt(1-h*h)*(.36+.51*rand())
-      const radius=r*(.28+rand()*.25)
-      const g=new T.IcosahedronGeometry(radius,0).rotateX(rand()).rotateY(a).scale(1,stretch,1)
-      part(palette[Math.floor(rand()*palette.length)],g,x+t*Math.sin(a),y+h*r*stretch,z+t*Math.cos(a))
-    }
-  }
-  const leaves=[0x658442,0x809844,0x5d793c,0x93a854,0x739547]
+  const {part,branch,foliage,sets,rand,leaves}=plantParts()
   for(const [x,z,r] of [[2.3,3.8,1.42],[3.25,9.25,1.61],[2.25,15.6,1.39],[16.65,1.55,1.08],[7.3,1.64,1.03]]){
     const h=r*1.35
     branch(x,0,z,x+.06,h+.45,z,.115)
@@ -75,4 +55,29 @@ export function planting(){
     root.add(obj)
   }
   return root
+}
+
+export function plantParts(){
+  let seed=3187
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const sets=new Map()
+  function part(c,g,x,y,z){
+    if(!sets.has(c))sets.set(c,[])
+    sets.get(c).push(g.translate(x,y,z))
+  }
+  function branch(x,y,z,X,Y,Z,r){
+    const v=new T.Vector3(X-x,Y-y,Z-z)
+    const rotation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize())
+    part(0x75503b,new T.CylinderGeometry(r*.56,r,v.length(),7).toNonIndexed().applyQuaternion(rotation),(x+X)/2,(y+Y)/2,(z+Z)/2)
+  }
+  function foliage(x,y,z,r,palette,count,stretch){
+    for(let i=0;i<count;i++){
+      const a=i*2.39996, h=rand()*.95,t=r*Math.sqrt(1-h*h)*(.36+.51*rand())
+      const radius=r*(.28+rand()*.25)
+      const g=new T.IcosahedronGeometry(radius,0).rotateX(rand()).rotateY(a).scale(1,stretch,1)
+      part(palette[Math.floor(rand()*palette.length)],g,x+t*Math.sin(a),y+h*r*stretch,z+t*Math.cos(a))
+    }
+  }
+  const leaves=[0x658442,0x809844,0x5d793c,0x93a854,0x739547]
+  return {part,branch,foliage,sets,rand,leaves}
 }

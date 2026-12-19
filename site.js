@@ -1,3 +1,4 @@
+import {orchard} from './orchard.js'
 import {meter} from './exterior.js'
 import {hinge} from './yard-doors.js'
 import {flagstones} from './flagstone.js'
@@ -378,7 +379,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  label('≈ Кессон',wellLid.x,wellLid.z,.68)
  if(typeof document!=='undefined')dims.children.at(-1).userData.estimated=true
  optional.add(flagstones())
- root.add(barbecue(),planting())
+ root.add(barbecue(),planting(),orchard())
  const sauna=placedBath(choice)
  root.add(sauna,plunge(west),garden(layout,choice))
  root.getObjectByName("К барбекю").visible=false

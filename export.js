@@ -9,6 +9,7 @@ globalThis.FileReader=class {
 }
 import {setParking} from './parking.js'
 const site=buildSite()
+site.getObjectByName('Саженец у септика').visible=false
 setParking(site,2)
 site.getObjectByName('dimensions').removeFromParent()
 const glb=await new GLTFExporter().parseAsync(site,{binary:true})

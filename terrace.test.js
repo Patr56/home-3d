@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Box3, Raycaster, Vector3} from 'three'
 import {buildHouse,houseDefaults} from './house.js'
 
-const {floor,doorZ,stepWidth}=houseDefaults
+const {floor,doorZ,stepWidth,stepZ}=houseDefaults
 const bounds=object=>new Box3().setFromObject(object,true)
 
 test('Открытая дверь Д-2 и проход между створкой и столом',()=>{
@@ -26,7 +26,7 @@ test('Открытая дверь Д-2 и проход между створко
   for(let i=0;i<=16;i++){
     clear(3.55,4.16+i*.043,1,0,2.2)
     clear(4.965+i*.049,4.85,0,-1,3.04)
-    clear(4.3,doorZ-stepWidth/2+.01+i*(stepWidth-.02)/16,1,0,2.7)
+    clear(4.3,stepZ-stepWidth/2+.01+i*.83/16,1,0,2.7)
   }
   for(let deg=0;deg<=90;deg+=2){
     door.rotation.y=deg*Math.PI/180
@@ -61,7 +61,7 @@ test('Пять планок перил совпадают с боковым эк
     assert.equal(front.parent,rails)
     assert(front.material.color.equals(hit(5.1,y,.8,0,1).material.color))
     if(i<4)assert(!hit(7.14,y+.095,3.55,-1,0))
-    for(const z of [doorZ-.49,doorZ,doorZ+.49])assert(!hit(7.14,y,z,-1,0))
+    for(const z of [stepZ-.49,stepZ,stepZ+.34])assert(!hit(7.14,y,z,-1,0))
   }
 })
 
@@ -89,6 +89,29 @@ test('Два продольных бруса идут от центральны�
     for(const [i,z] of [2.8,2.95,4.05,4.20].entries()){
       assert.ok(Math.abs(hits[i].point.z-z)<.001)
       assert.equal(hits[i].object.material.color.getHex(),houseDefaults.trim)
+    }
+  }
+})
+
+test('Пять досок 100 × 20 × 5 см от края террасы на двух косоурах',()=>{
+  const house=buildHouse()
+  house.updateMatrixWorld(true)
+  const stairs=house.getObjectByName('Лестница террасы')
+  const boards=stairs.children.find(o=>o.name.startsWith('Доски'))
+  const supports=stairs.children.find(o=>o.name.startsWith('Боковые'))
+  assert.equal(boards.geometry.attributes.position.count,5*36)
+  const b=bounds(boards)
+  assert.ok(Math.abs(b.min.x-7)<.002 && Math.abs(b.max.x-8)<.002)
+  assert.ok(Math.abs(b.max.z-b.min.z-1)<.001)
+  for(let i=0;i<5;i++){
+    const x=7.1+i*.2
+    const down=new Raycaster(new Vector3(x,2,stepZ+.01),new Vector3(0,-1,0))
+    const [top,bottom]=down.intersectObject(boards).map(h=>h.point.y)
+    assert.ok(Math.abs(top-floor+.14*i)<.001 && Math.abs(top-bottom-.05)<.001)
+    assert.equal(down.intersectObject(supports).length,0)
+    for(const s of [-1,1]){
+      down.ray.origin.z=stepZ+s*.47
+      assert.ok(down.intersectObject(supports).length)
     }
   }
 })

@@ -11,12 +11,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 export const houseDefaults = {
   // Approximate roof outlets [distance from ridge, position along ridge] in metres.
   vents: { terrace: [[.88,2.78],[.72,-3.9]], rear: [[.8,-4.4],[.8,-.4],[.8,4.35]] },
-  floor: 0.50, eaveHeight: 2.92, pitch: 30, stairs: 5, stepDepth: 0.30, stepWidth: 1, doorZ: 1.81,
+  floor: .743, eaveHeight: 2.92, pitch: 30, stairs: 5, stepDepth: .20, stepWidth: 1, stepZ: 2.45, treadThickness: .05, doorZ: 1.81,
   siding: 0xe6a953, steel: 0x493935, roof: 0x443c40, trim: 0x302a2c
 }
 
 export function buildHouse(options = {}) {
-  const { vents, floor, eaveHeight, pitch, stairs, stepDepth, stepWidth, doorZ, siding, steel, roof, trim } = { ...houseDefaults, ...options }
+  const { vents, floor, eaveHeight, pitch, stairs, stepDepth, stepWidth, stepZ, treadThickness, doorZ, siding, steel, roof, trim } = { ...houseDefaults, ...options }
   const house = new T.Group()
   house.name = 'Жилой дом'
   const eave = floor + eaveHeight
@@ -178,44 +178,48 @@ export function buildHouse(options = {}) {
       for(const [z,w,h] of [[doorZ,.88,2.06],[exitZ,leaf,2.1]])
         box(siding,wall-.0275,(floor+h+eave)/2,z,.055,eaveHeight-h,w)
       finish(shell,'Наружная отделка и основная крыша')
-      // The last two transverse deck boards form the top tread.
+      // Deck boards run parallel to the outer edge, independent of the stair pitch.
       const pavingY=.043, tread=.032, gap=.005
       const tones=[0x805740,0x855b43,0x78523e,0x79513b]
-      const rows=Math.round((end-4)/(stepDepth/2))
+      const rows=Math.round((end-4)/.15)
       const pitchX=(end-4)/rows
       // Continuous skirt, inset from the edge of the deck like the house base.
-      const fascia=.055, skirtH=floor-tread-fascia
+      const fascia=.255, skirtH=floor-tread-fascia
       box(base,(3.97+end-.03)/2,skirtH/2,center,end-4,skirtH,half*2-.06)
-      box(timber,(4+end)/2,floor-tread-fascia/2,center,end-4,fascia,half*2)
+      for(let j=0;j<3;j++)
+        box(timber,(4+end)/2,floor-tread-(j+.5)*fascia/3,center,end-4,fascia/3-.003,half*2)
+      box(trim,(4+end)/2,skirtH-.012,center,end-4+.08,.024,half*2+.09)
       box(reveal,(4+end)/2,floor-tread-.003,center,end-4,.006,half*2)
       for(let i=0;i<rows;i++){
         box(tones[i%4],4+(i+.5)*pitchX,floor-tread/2,center,pitchX-gap,tread,half*2)
       }
-      // Open risers on notched timber stringers. Stop the bottom edge at the paving.
+      finish(house,'Настил террасы')
+      // Five individual treads outside the fascia. The first is flush with the deck.
       const rise=(floor-pavingY)/stairs
+      const stair=new T.Group()
+      stair.name='Лестница террасы'
+      stair.position.set(end,0,stepZ)
+      house.add(stair)
       const profile=new T.Shape()
-      profile.moveTo(0,floor-rise-tread)
-      for(let i=1;i<stairs;i++){
+      profile.moveTo(0,floor-treadThickness)
+      for(let i=0;i<stairs;i++){
         const level=floor-i*rise
-        const back=end+(i-1)*stepDepth
-        for(let j=0;j<2;j++){
-          box(tones[(rows+2*i+j)%4],back+(j+.5)*stepDepth/2,level-tread/2,
-            doorZ,stepDepth/2-gap,tread,stepWidth)
-        }
-        profile.lineTo(i*stepDepth-.023,level-tread)
-        if(i<stairs-1)profile.lineTo(i*stepDepth-.023,level-rise-tread)
+        box(0x443937,(i+.5)*stepDepth,level-treadThickness/2,0,stepDepth-.002,treadThickness,stepWidth)
+        profile.lineTo((i+1)*stepDepth,level-treadThickness)
+        if(i<stairs-1)profile.lineTo((i+1)*stepDepth,level-rise-treadThickness)
       }
-      if(stairs>1){
-        profile.lineTo((stairs-1)*stepDepth-.023,pavingY)
-        profile.lineTo(Math.max(0,(stairs-2)*stepDepth-.08),pavingY)
-        profile.lineTo(0,Math.max(pavingY,floor-2*rise-tread-.025))
-        profile.closePath()
-        const stringer=new T.ExtrudeGeometry(profile,{depth:.055,bevelEnabled:false})
-        stringer.deleteAttribute('uv')
-        for(const offset of [-1,0,1])
-          add(0x393435,stringer.clone().translate(end,0,doorZ+offset*(stepWidth/2-.09)-.0275))
-      }
-      finish(house,'Настил и ступени')
+      finish(stair,'Доски ступеней')
+      profile.lineTo(stairs*stepDepth,pavingY)
+      profile.lineTo((stairs-1.42)*stepDepth,pavingY)
+      profile.lineTo(0,floor-treadThickness-rise)
+      profile.closePath()
+      const stringer=new T.ExtrudeGeometry(profile,{depth:.045,bevelEnabled:false})
+      stringer.deleteAttribute('uv')
+      for(const side of [-1,1])
+        add(0x332f2e,stringer.clone().translate(0,0,side*(stepWidth/2-.031)-.0225))
+      finish(stair,'Боковые косоуры')
+      box(0x5d5650,stairs*stepDepth+.154,pavingY+.005,0,.305,.01,.64)
+      finish(stair,'Коврик')
       // Front elevation 1–6: the posts meet the sloped roof, with no front infill.
       const innerPosts=[2.875,4.125]
       for(const z of [1.075,...innerPosts,5.925]){
@@ -346,11 +350,12 @@ export function buildHouse(options = {}) {
 
   // Front rail follows the existing posts and stops flush with both stair edges.
   const rails=terraceGroup('Перила террасы',6.925)
-  const left=doorZ-stepWidth/2, right=doorZ+stepWidth/2
-  for(const z of [left-.045,right+.045])box(trim,0,.475,z,.09,.95,.09)
-  for(const [a,b] of [[1.15,left],[right,2.8],[2.95,4.05],[4.2,5.85]]){
+  const left=stepZ-stepWidth/2, right=stepZ+stepWidth/2
+  // The right side of the opening meets the first inner roof post.
+  box(trim,0,.475,left-.045,.09,.95,.09)
+  for(const [a,b] of [[1.15,left],[Math.max(right,2.95),4.05],[4.2,5.85]]){
     box(trim,0,.975,(a+b)/2,.105,.05,b-a)
-    const start=a===right?a+.09:a, end=b===left?b-.09:b
+    const start=a, end=b===left?b-.09:b
     for(let i=0;i<5;i++)
       box(steel,0,slatY(i),(start+end)/2,slatDepth,slatHeight,end-start)
   }

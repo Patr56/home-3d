@@ -45,27 +45,30 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  const ground=group('Участок и отмостка')
  box(ground,0x92755c,w/2,d/2,w,s.fill,d,-s.fill/2-.035)
  box(ground,0x91aa69,w/2,d/2,w,.035,d,-.0175)
- // One continuous brick grid. Clip each brick at the perimeter only.
- const curb=.05, dx=.25, dz=.13, gap=.003
- const palette=[0xe9c384,0xe3bd81,0xdab479,0xe5c18b].map(c=>new T.Color(c))
+ // Pairs of 2:1 pavers turn by 90 degrees in adjacent squares.
+ // Use the same origin and colour on both sides of every region boundary.
+ const curb=.05, moduleSize=.2, gap=.0018
+ const palette=[0xd4a458,0xdbae64,0xd8a961,0xe0b669].map(c=>new T.Color(c))
  const left=x-4-a, right=x+4+a, front=x+7+s.terraceApron
- function paving(g,beds,regions,quarterTurn=false){
-  for(const [l,t,r,b] of beds)box(g,0x9b927f,(l+r)/2,(t+b)/2,r-l,.038,b-t)
+ const ox=left+curb,oz=z-7-a+curb
+ function paving(g,beds,regions){
+  for(const [l,t,r,b] of beds)box(g,0x938e83,(l+r)/2,(t+b)/2,r-l,.038,b-t)
   const p=[],col=[],y=.043
-  // Lay out staggered rows in brick coordinates, shared by every apron section.
-  for(const region of regions){
-   const [x1,z1,x2,z2]=quarterTurn?[region[1],-region[2],region[3],-region[0]]:region
-   for(let i=Math.floor(z1/dz);i*dz<z2;i++){
-    const t=Math.max(z1,i*dz+gap), b=Math.min(z2,(i+1)*dz-gap)
-    const offset=left+curb-(i%2)*dx/2
-    for(let j=Math.floor((x1-offset)/dx);offset+j*dx<x2;j++){
-     const l=Math.max(x1,offset+j*dx+gap),r=Math.min(x2,offset+(j+1)*dx-gap)
-     if(l>=r || t>=b)continue
-     const hash=Math.imul(i,73856093)^Math.imul(j,19349663)
-     const c=palette[(hash>>>8)&3]
-     if(quarterTurn)p.push(-t,y,l,-b,y,l,-b,y,r,-t,y,l,-b,y,r,-t,y,r)
-     else p.push(l,y,t,l,y,b,r,y,b,l,y,t,r,y,b,r,y,t)
-     for(let k=0;k<6;k++)col.push(c.r,c.g,c.b)
+  for(const [x1,z1,x2,z2] of regions){
+   for(let i=Math.floor((x1-ox)/moduleSize);ox+i*moduleSize<x2;i++){
+    for(let j=Math.floor((z1-oz)/moduleSize);oz+j*moduleSize<z2;j++){
+     const alongX=(i+j)%2===0
+     const w=alongX?moduleSize:moduleSize/2,h=alongX?moduleSize/2:moduleSize
+     for(let k=0;k<2;k++){
+      const u=ox+i*moduleSize+(alongX?0:k*w),v=oz+j*moduleSize+(alongX?k*h:0)
+      const l=Math.max(x1,u+gap),r=Math.min(x2,u+w-gap)
+      const t=Math.max(z1,v+gap),b=Math.min(z2,v+h-gap)
+      if(r-l<1e-6||b-t<1e-6)continue
+      const hash=Math.imul(2*i+k,73856093)^Math.imul(j,19349663)
+      const c=palette[(hash>>>8)&3]
+      p.push(l,y,t,l,y,b,r,y,b,l,y,t,r,y,b,r,y,t)
+      for(let n=0;n<6;n++)col.push(c.r,c.g,c.b)
+     }
     }
    }
   }
@@ -82,7 +85,7 @@ export function buildSite(slope,layout=defaultLayout,choice=defaultBath) {
  ]
  paving(ground,apron,apron.map(([l,t,r,b],i)=>[
   i===0 ? l+curb : l-curb,t+curb,r-curb,b-curb
- ]),true)
+ ]))
  const [p,pw]=s.pedestrian,[v,vw]=s.vehicle,[n,nw]=s.neighbour
  const mid=p+pw/2, half=s.pathWidth/2
  const joint=n+nw/2, west=joint-half, east=joint+half

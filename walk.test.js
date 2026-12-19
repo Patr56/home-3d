@@ -1,3 +1,4 @@
+import {houseDefaults} from './house.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {buildSite} from './site.js'
@@ -14,11 +15,16 @@ test('Стартовые точки прогулки свободны',()=>{
 test('От калитки до прихожей можно пройти через открытую дверь',()=>{
   const [x,z]=starts.gate
   const p={x,z}
-  advance(p,-16,0,blocked)
+  const stairZ=starts.steps[1]
+  advance(p,-10,0,blocked)
+  advance(p,0,stairZ-z,blocked)
+  advance(p,-2.8,0,blocked)
+  advance(p,0,z-stairZ,blocked)
+  advance(p,-3.2,0,blocked)
   assert.ok(Math.abs(p.x-(x-16))<.001)
   assert.ok(house.getObjectByName('Кровля и фасады').visible)
-  assert.equal(ground(p.x,p.z,site),.5)
-  const levels=[19,18.86,18.56,18.26,17.96,17.66].map(x=>ground(x,z,site))
+  assert.equal(ground(p.x,p.z,site),houseDefaults.floor)
+  const levels=[18.90,18.68,18.48,18.28,18.08,17.88].map(x=>ground(x,stairZ,site))
   for(let i=1;i<levels.length;i++)assert.ok(levels[i]>levels[i-1])
 })
 test('Перила, стены, машины и закрытая дверь останавливают движение',()=>{

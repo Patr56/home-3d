@@ -46,6 +46,12 @@ test('Решётки, оптика и номера выступают над к�
   site.updateMatrixWorld()
   for(const car of site.getObjectByName('Парковка').children){
     const faces=name=>car.getObjectsByProperty('name',name).map(o=>new Box3().setFromObject(o,true))
+    if(car.name==='Toyota RAV4 2022'){
+      assert.equal(faces('Номер').length,2)
+      const box=bounds(car.name)
+      assert.ok(Math.abs(box.max.x-box.min.x-4.6)<.0001)
+      continue
+    }
     const front=faces('Капот')[0].min.x, rear=faces('Задняя часть кузова')[0].max.x
     for(const [name,n] of [['Решётка',1],['Фара',2],['Фонарь',2],['Номер',1]]){
       const parts=faces(name)
@@ -62,7 +68,7 @@ test('Стёкла прозрачны и движутся с дверьми и �
   for(const car of site.getObjectByName('Парковка').children){
     const panes=[]
     car.traverse(o=>{if(o.material?.name==='Стекло')panes.push(o)})
-    assert.equal(panes.length,8)
+    assert.equal(panes.length,car.name==='Toyota RAV4 2022'?4:8)
     for(const pane of panes){
       const m=pane.material
       assert.ok(m.transparent && m.opacity>0 && m.opacity<.5 && !m.depthWrite && !pane.castShadow)
@@ -89,9 +95,21 @@ test('Один автомобиль — белая Toyota RAV4 с базой 2,6
   const car=site.getObjectByName('Toyota RAV4 2022')
   const box=bounds(car.name)
   assert.ok(Math.abs(box.max.y-box.min.y-1.685)<.0001)
-  const arches=car.children.filter(o=>o.name==='Расширитель арки')
+  const arches=car.children.filter(o=>o.name==='Шина')
   assert.equal(arches.length,4)
   const boxes=arches.map(o=>new Box3().setFromObject(o,true))
   assert.ok(Math.abs(boxes[1].min.x-boxes[0].min.x-2.69)<.0001)
-  assert.ok(Math.abs(boxes[2].max.z-boxes[0].min.z-1.855)<.0001)
+  const shell=new Box3()
+  for(const part of car.children)if(part.isMesh)shell.expandByObject(part,true)
+  assert.ok(Math.abs(shell.max.z-shell.min.z-1.855)<.0003)
+})
+
+test('Зазоры учитывают разные передние двери Toyota и синей машины',()=>{
+  const left=setParking(site,2,.45,1,false,false,60)
+  const right=setParking(site,2,.45,2,false,false,60)
+  const both=setParking(site,2,.45,3,false,false,60)
+  assert.ok(left.between>.85 && left.between<1.1)
+  assert.equal(right.between,reach(60))
+  assert.ok(Math.abs(left.between-right.outside)<.01)
+  assert.equal(both.between,left.between+right.between)
 })

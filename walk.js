@@ -7,10 +7,10 @@ import survey from './survey.json' with {type:'json'}
 
 export const eye=1.65
 const radius=.19
-const lane=s.houseZ+house.doorZ
+const lane=s.houseZ+house.doorZ, stairLane=s.houseZ+house.stepZ
 export const starts={
   gate:[survey.width-.95,lane,-1,0],
-  steps:[s.houseX+9.6,lane,-1,0],
+  steps:[s.houseX+9.6,stairLane,-1,0],
   terrace:[s.houseX+6.48,lane,1,0],
   home:[s.houseX+.2,s.houseZ+4.4,1,0],
   garden:[7.35,19.65,-.32,1],
@@ -95,8 +95,8 @@ export function ground(x,z,site,layout=defaultLayout){
   const u=x-s.houseX,v=z-s.houseZ
   if(u>=-4 && u<=4 && Math.abs(v)<=7 || u>=4 && u<=5.7 && v>=-6.29 && v<=-3.29 ||
      u>=4 && u<=7 && v>=1 && v<=6)return house.floor
-  if(u>7 && Math.abs(z-lane)<house.stepWidth/2){
-    const tread=Math.ceil((u-7)/house.stepDepth)
+  if(u>7 && Math.abs(z-stairLane)<house.stepWidth/2){
+    const tread=Math.floor((u-7)/house.stepDepth)
     if(tread<house.stairs)return house.floor-tread*(house.floor-.043)/house.stairs
   }
   const studio=site.getObjectByName('Мастерская')

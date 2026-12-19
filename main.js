@@ -3,7 +3,7 @@ import {walking} from './walk.js';
 import {finishes} from './finishes.js';
 import {garden} from './garden.js';
 import {parkTable} from './workroom.js';
-import {setParking,reach} from './parking.js';
+import {setParking} from './parking.js';
 import {areas,rooms,roomDoorIds,doorAt,showInterior} from './house-interior.js';
 import {bathLayouts,defaultBath} from './bath-layouts.js';
 import {defaultLayout,layoutSpec,sizes,workshop} from './workshop.js';
@@ -506,8 +506,8 @@ function view(mode,saved){
       camera.position.copy(target).addScaledVector(direction,outside?Math.max(10,12*h/w):8.45);
     }else if(mode==='table'){
       perspective.fov=Math.min(94,Math.max(58,T.MathUtils.radToDeg(2*Math.atan(.48*h/w))));
-      target.set(settings.houseX+5.53,1.22,settings.houseZ+4.32);
-      camera.position.set(settings.houseX+5.60,w<h?2.85:2.26,settings.houseZ+1.12);
+      target.set(settings.houseX+5.53,1.46,settings.houseZ+4.32);
+      camera.position.set(settings.houseX+5.60,w<h?3.09:2.50,settings.houseZ+1.12);
     }else if(mode==='houseInside'){
       perspective.fov=38;
       target.set(settings.houseX+1.54,1.14,settings.houseZ);
@@ -572,15 +572,14 @@ function updateParking(){
   const degrees=+$('degreesOpen').value, doors=+$('doors').value;
   $('openAngle').hidden=!count||!doors;
   $('angleText').textContent=degrees+'°';
-  const {margin,ramp,path}=setParking(site,count,gap/100,+$('doors').value,pressed('trunks'),pressed('leaves'),degrees);
+  const {margin,ramp,path,between,outside}=setParking(site,count,gap/100,+$('doors').value,pressed('trunks'),pressed('leaves'),degrees);
   $('spacing').hidden=count!==2;
   $('trunks').disabled=$('doors').disabled=!count;
   $('gapText').textContent=gap+' см';
   const cm=Math.round(margin*100);
-  const extension=reach(degrees);
-  const warning=count===2 && doors && extension*(doors===3?2:1)>gap/100
+  const warning=count===2 && doors && between>gap/100
     ?' Между машинами не хватает места для дверей.'
-    :count && doors && extension>margin?' Открытая дверь выходит за границу парковочной полосы.':'';
+    :count && doors && outside>margin?' Открытая дверь выходит за границу парковочной полосы.':'';
   $('clearance').textContent='От дорожки до пандуса '+(ramp-path).toFixed(2).replace('.',',')+' м.'+(count?' По бокам по '+cm+' см.':'')+warning;
   $('clearance').classList.toggle('warn',!!warning||cm<0);
 }
@@ -782,7 +781,7 @@ for(const button of document.querySelectorAll('[data-walk]')){
   };
 }
 const photoViews={
-  porch:[[17.62,2.12,12.85],[27,-.55,14.18]],
+  porch:[[17.62,2.36,12.85],[27,-.55,14.18]],
   ramp:[[26.85,1.58,12.888],[27,1.4,18.888]],
   long:[[20.4,1.63,21.9],[27,1.36,26.78]],
   ends:[[35.3,5.6,33.3],[27.5,1.3,23.6]],

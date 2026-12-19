@@ -78,6 +78,9 @@ test('Трубостойки находятся внутри ограждени�
   assert.ok(north.min.z>0 && north.max.z<1 && north.min.x>23.375)
   assert.ok(south.min.z>32 && south.max.z<32.79 && south.max.x<27.1)
   assert.ok(north.max.y>4 && south.max.y<2)
+  const cabinet=bounds('Шкаф у калитки соседей')
+  assert.ok(cabinet.min.y>.72 && cabinet.min.y<.86)
+  assert.ok(cabinet.max.y<1.2 && cabinet.max.y>1.1)
 })
 
 test('Один автомобиль — белая Toyota RAV4 с базой 2,69 м',()=>{
